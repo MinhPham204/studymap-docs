@@ -1,0 +1,39 @@
+# Ma trận kiểm thử và nghiệm thu F01–F08
+
+Trạng thái: **Chưa chạy**. Đây là checklist cho giai đoạn triển khai, không phải báo cáo kết quả.
+
+| Feature | Phase / owner | Kịch bản bắt buộc | Bằng chứng cần lưu |
+| --- | --- | --- | --- |
+| F01 | 2–3 / A | PDF/DOCX/ảnh/video/link, mục đích/loại/thứ tự/required; preview hoặc download; opened khác completed; đúng quyền roadmap/version | Integration file/metadata/quyền + E2E teacher/student |
+| F02 | 3 / B | Bookmark node/resource; cần ôn độc lập DONE; note/highlight theo phạm vi chốt; tìm/lọc; teacher/owner/người khác không đọc dữ liệu riêng | API ownership tests + E2E My Learning |
+| F03 | 1–2 / B | MCQ/TF/SA/flashcard từ nội dung node, độ khó, nguồn/đáp án/giải thích; review/edit/approve/publish; mandatory theo D02; lỗi AI/nguồn rỗng | Contract AI + integration publishing + E2E làm/chấm |
+| F04 | 1–2 / C | Lớp, lời mời/link/mã theo phạm vi chốt; member state; nhiều roadmap; lịch/yêu cầu; quiz/flashcard/assignment; nhóm và thông báo lớp/nhóm | E2E hai lớp và negative permission tests |
+| F05 | 1–2,5 / A | Draft/Published/Archived, edit tạo bản mới, history/compare/restore, thời điểm publish, thông báo, giữ/chuyển phiên bản; editor không realtime | API immutable snapshot + E2E version + migration rehearsal |
+| F06 | 3–4 / C chủ trì, A/B cung cấp | Node completion từ hoạt động; video 2/3; trung bình lớp; thời gian node/chủ đề; quiz/assignment; bỏ dở/sai nhiều/inactive; so sánh lớp/bản; CSV hoặc Excel; cảnh báo | Fixture biết trước kết quả + report/API/UI/export đối chiếu |
+| F07 | 4 / C | Topic/mục tiêu; public roadmap; bài chia sẻ/câu hỏi độc lập của teacher/student; answer/comment; nguồn public tùy chọn; không rò dữ liệu lớp | E2E hai vai trò/khách theo D13 + quyền nguồn |
+| F08 | 2–4 / C | Đặt/đổi/không đặt hạn node; ngày giờ/timezone; quá hạn khác chưa đạt và hoàn thành muộn; lịch lớp/chung và khóa/cảnh báo theo D14 | Boundary-time tests + hai lớp độc lập |
+
+## Kiểm thử xuyên suốt
+
+- [ ] Đổi ID class/roadmap/version/resource/file/attempt trên request bị từ chối nếu không có quyền; kiểm tra cả start/submit/result/export.
+- [ ] Draft và đáp án chưa được phép không lộ qua API; public roadmap không public member/grade/submission/note.
+- [ ] Nộp/chấm/publish retry không tạo kết quả trùng; lỗi lưu/storage/AI/notification không báo thành công sai.
+- [ ] Video dưới/đúng/trên 2/3; tua/xem lặp/tải lại và gọi API trực tiếp; đủ xem chưa đồng nghĩa hoàn thành node.
+- [ ] Không tính node trang trí/edge; optional không chặn; pending không coi 0/đạt; mẫu số 0 xử lý rõ.
+- [ ] Không trộn dữ liệu giữa lớp, allocation hoặc phiên bản. Note/highlight bản cũ không tự chuyển nguồn.
+- [ ] Migration giữ ID/liên kết/file/snapshot kết quả, chạy lại an toàn, báo dữ liệu không ánh xạ được; restore được kiểm tra.
+- [ ] Hồi quy đăng nhập, chia sẻ roadmap, editor, import, quiz, assignment, flashcard, storage quota và notification.
+
+## Định nghĩa hoàn tất cho một task
+
+1. Có PR gắn task/Fxx, owner và reviewer; API/UI/dữ liệu tích hợp, tải lại được.
+2. Có unit cho logic quan trọng, integration cho DB/service/quyền và E2E cho luồng người dùng phù hợp; không viết test chỉ lặp lại implementation.
+3. Có kết quả test thực tế, phân biệt pass/fail/not-run; fixture không thay cho chứng nhận tích hợp.
+4. Quyết định nghiệp vụ ảnh hưởng đã được ghi nhận; không nhận giả định làm tiêu chí đã duyệt.
+5. Không làm mất dữ liệu/hỏng luồng cũ; tài liệu cấu hình cập nhật khi có thay đổi.
+
+## Mẫu ghi kết quả khi triển khai
+
+| Task / case | Commit / môi trường | Người chạy | Kết quả | Bằng chứng / issue |
+| --- | --- | --- | --- | --- |
+| Chưa chạy | — | — | NOT RUN | — |

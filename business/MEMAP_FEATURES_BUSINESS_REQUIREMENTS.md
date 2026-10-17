@@ -1,0 +1,400 @@
+# Nghiệp vụ các chức năng đề xuất cho MeMap
+
+- Nguồn: `RecommendFeatures.docx` do chủ dự án cung cấp.
+- Ngày cập nhật: 17/10/2026.
+- Mục đích: diễn giải các chức năng trong DOCX để Astra phân tích hiện trạng và lập Plan triển khai.
+
+## 1. Cách hiểu phạm vi
+
+Các mục F01–F08 bên dưới giữ nguyên tám nhóm chức năng và các khả năng được nêu trong DOCX. Phần bổ sung chỉ giải thích người sử dụng, luồng thao tác và kết quả mong muốn. Đây là yêu cầu hướng tới, không phải xác nhận mọi chức năng đã có trong repo.
+
+Các ý do người viết đề xuất thêm được đặt riêng ở mục 12, **không thuộc phạm vi bắt buộc**. Những chi tiết DOCX chưa xác định được ghi ở mục 11 để Astra nhận biết, không tự áp dụng mặc định.
+
+Astra có thể đề xuất thứ tự triển khai dựa trên hiện trạng, nhưng cần phân biệt rõ chức năng trong DOCX với đề xuất thêm. Các mục đã có trong DOCX như highlight, nhóm học tập, so sánh/khôi phục phiên bản và so sánh báo cáo giữa các lớp vẫn thuộc phạm vi đề xuất gốc; không chuyển chúng thành tùy chọn chỉ vì khó triển khai hơn.
+
+## 2. Vai trò và các khái niệm dùng chung
+
+### 2.1. Vai trò
+
+- **Giáo viên/người tạo roadmap:** xây dựng nội dung, tài nguyên, câu hỏi; quản lý và xuất bản roadmap trong phạm vi mình được cấp quyền.
+- **Giáo viên phụ trách lớp:** tạo lớp, mời học sinh, giao nội dung, theo dõi kết quả và gửi thông báo cho lớp hoặc nhóm.
+- **Học sinh/người học:** học theo roadmap, làm bài, lưu nội dung cá nhân và trao đổi trong Community.
+- **Thành viên Community:** giáo viên hoặc học sinh tham gia đăng bài, đặt câu hỏi và trao đổi theo chủ đề.
+
+Role giáo viên không tự cấp quyền chỉnh sửa roadmap của người khác hoặc xem mọi lớp. Quyền sử dụng cần đúng với roadmap, lớp và nội dung liên quan.
+
+### 2.2. Khái niệm
+
+- **Roadmap:** lộ trình gồm các node học tập và đường kết nối.
+- **Node học tập:** đơn vị bài học/chủ đề; có thể chứa nội dung, tài nguyên và câu hỏi/bài tập liên quan. Node trang trí, nhãn và đường kết nối không phải bài học để tính tiến độ.
+- **Lớp học:** nơi giáo viên tổ chức một nhóm học sinh và giao một hoặc nhiều roadmap.
+- **Phiên bản roadmap:** nội dung roadmap tại một lần xuất bản, để biết học sinh đang học bản nào.
+- **Chủ đề Community:** mục tiêu hoặc định hướng học tập, chẳng hạn “Trở thành Backend Engineer”; có nhiều roadmap và bài trao đổi liên quan.
+
+## 3. F01 Quản lý tài nguyên học tập theo từng node
+
+### 3.1. Mục tiêu
+
+Từ một node, người học biết cần học tài liệu nào và có thể truy cập ngay tài liệu đó. Giáo viên quản lý được các tài nguyên phục vụ từng bài học.
+
+### 3.2. Chức năng theo DOCX
+
+- Gắn PDF, DOCX, hình ảnh, video, liên kết website và tài liệu tham khảo vào node.
+- Phân loại tài nguyên theo loại và mục đích sử dụng.
+- Xác định tài nguyên bắt buộc hoặc tham khảo.
+- Sắp xếp thứ tự tài nguyên cần học.
+- Theo dõi tài nguyên người học đã mở hoặc hoàn thành.
+- Kiểm soát quyền truy cập tài nguyên theo roadmap.
+- Hỗ trợ xem trước hoặc tải xuống tài liệu.
+
+### 3.3. Luồng sử dụng
+
+1. Giáo viên/người có quyền sửa mở roadmap và chọn node.
+2. Thêm file hoặc liên kết; nhập thông tin để người học nhận biết tài nguyên.
+3. Chọn loại, mục đích, bắt buộc/tham khảo và thứ tự học.
+4. Lưu nội dung; tài nguyên đến người học theo trạng thái xuất bản và quyền của roadmap.
+5. Người học mở node, xem danh sách tài nguyên và xem trước hoặc tải xuống.
+6. Hệ thống ghi nhận trạng thái đã mở/hoàn thành tương ứng để phục vụ học tập và theo dõi tiến độ.
+
+### 3.4. Làm rõ nghiệp vụ
+
+- Tài nguyên bắt buộc là nội dung giáo viên yêu cầu người học thực hiện; tài nguyên tham khảo phục vụ tìm hiểu thêm.
+- “Đã mở” không đồng nghĩa với “đã hoàn thành”. Cách xác định hoàn thành cần phù hợp với loại tài nguyên và yêu cầu học của node.
+- Nếu định dạng không hỗ trợ xem trước, cần thông báo rõ và cho tải xuống khi được phép.
+- Người không có quyền xem nội dung riêng tư của roadmap không được truy cập tài nguyên riêng tư đó.
+- Thêm hoặc thay tài nguyên trên nội dung đang chỉnh sửa phải phù hợp với cơ chế phiên bản ở F05, tránh thay đổi đột ngột tài liệu học sinh đang dùng.
+
+**Kết quả mong muốn:** giáo viên tổ chức được tài nguyên theo node; người học truy cập được tài nguyên phù hợp và nhận biết việc cần học, đã mở, đã hoàn thành.
+
+## 4. F02 Bookmark ghi chú và đánh dấu cần ôn tập
+
+### 4.1. Mục tiêu
+
+Giúp người học lưu nội dung quan trọng, ghi lại cách hiểu của mình và tìm lại những kiến thức cần ôn.
+
+### 4.2. Chức năng theo DOCX
+
+- Bookmark node hoặc tài nguyên quan trọng.
+- Đánh dấu node là “Cần ôn lại”.
+- Tạo ghi chú cá nhân trên node.
+- Highlight hoặc lưu đoạn nội dung quan trọng.
+- Xem danh sách node/tài liệu đã bookmark.
+- Lọc theo trạng thái chưa học, đang học, cần ôn tập và đã hoàn thành.
+- Tìm kiếm trong nội dung đã lưu.
+- Ghi chú chỉ hiển thị cho chính người học tạo ghi chú.
+
+### 4.3. Luồng sử dụng
+
+1. Người học đang học một node, chọn bookmark, đánh dấu cần ôn, ghi chú hoặc lưu đoạn nội dung.
+2. Hệ thống lưu thông tin cá nhân gắn với nội dung tương ứng.
+3. Người học vào khu vực “My Learning/Nội dung đã lưu”.
+4. Tìm kiếm hoặc lọc để chọn nội dung cần quay lại.
+5. Mở bài học, tiếp tục học và sửa/xóa ghi chú hoặc bỏ dấu khi không còn cần.
+
+Ví dụ: học sinh đang học “Java Stream API”, chưa phân biệt rõ `map()` và `flatMap()`, nên đánh dấu cần ôn và ghi chú câu hỏi của mình. Sau đó mở My Learning → Cần ôn lại để quay lại node này.
+
+### 4.4. Làm rõ nghiệp vụ
+
+- Bookmark là lưu để truy cập nhanh; “Cần ôn lại” thể hiện nhu cầu ôn tập. Hai dấu này có thể cùng tồn tại.
+- Node đã hoàn thành vẫn có thể được đánh dấu cần ôn; thao tác này không tự xóa kết quả đã học.
+- Ghi chú cá nhân khác với bình luận hoặc câu hỏi công khai. Không tự đưa ghi chú ra Community hay cho giáo viên xem vì họ sở hữu roadmap.
+- Danh sách và tìm kiếm chỉ trả về nội dung cá nhân của người đang đăng nhập.
+- Phạm vi highlight trên văn bản trong ứng dụng, file hay nguồn bên ngoài cần được xác định khi lập Plan; không tự hứa hỗ trợ mọi định dạng.
+
+**Kết quả mong muốn:** người học quản lý được nội dung đã lưu và cần ôn; dữ liệu ghi chú giữ đúng tính riêng tư.
+
+## 5. F03 AI tạo câu hỏi kiểm tra từ nội dung node
+
+### 5.1. Mục tiêu và người sử dụng
+
+Chức năng dành cho giáo viên, hỗ trợ tạo nội dung kiểm tra và ôn tập từ kiến thức trong node. Đây là chức năng tạo câu hỏi, không phải yêu cầu xây AI chấm bài.
+
+### 5.2. Chức năng theo DOCX
+
+AI có thể tạo:
+
+- Câu hỏi trắc nghiệm lựa chọn — Multiple Choice.
+- Câu hỏi đúng/sai — True/False.
+- Câu trả lời ngắn — Short Answer.
+- Flashcard.
+- Câu hỏi theo các mức độ khó.
+- Đáp án và giải thích đáp án.
+- Liên kết câu hỏi với node nguồn.
+
+Giáo viên phân biệt nội dung kiểm tra bắt buộc và không bắt buộc. Luồng duyệt là **Review → Edit → Approve → Publish**.
+
+### 5.3. Luồng sử dụng
+
+1. Giáo viên chọn node → Generate Knowledge Check.
+2. Chọn loại câu hỏi/nội dung cần tạo và mức độ khó phù hợp.
+3. AI phân tích nội dung node, trả về câu hỏi/flashcard cùng đáp án, giải thích và liên kết nguồn.
+4. Giáo viên xem lại, sửa hoặc loại bỏ nội dung chưa phù hợp.
+5. Giáo viên xác định phần bắt buộc/không bắt buộc, duyệt và xuất bản.
+6. Người học tiếp cận nội dung đã được duyệt qua chức năng Quiz/Flashcard phù hợp đang có của MeMap.
+
+### 5.4. Làm rõ nghiệp vụ
+
+- Nội dung tạo ra phải dựa trên bài học của node được chọn, không chỉ dựa vào tên chủ đề chung.
+- Kết quả AI là bản cần giáo viên xem lại; không tự xuất bản và không tự áp đặt yêu cầu bắt buộc cho học sinh.
+- Nội dung bắt buộc tham gia vào yêu cầu hoàn thành bài học; nội dung không bắt buộc phục vụ luyện tập thêm. Mức bắt buộc áp dụng từng câu hay cả bài kiểm tra cần chốt theo mục 11, không tự giới hạn thành một cách hiểu mới.
+- Không xây một hệ thống làm bài tách biệt chỉ dành cho câu hỏi AI. Tận dụng nghiệp vụ học tập và đánh giá hiện hữu khi phù hợp.
+- Với Short Answer, Plan cần xác định cách chấm/đối chiếu đáp án phù hợp; không mặc định bổ sung AI chấm bài.
+- Nếu thiếu nội dung nguồn hoặc không tạo được câu hỏi, cần thông báo để giáo viên bổ sung/thử lại; không hiển thị như đã có câu hỏi hợp lệ.
+
+**Kết quả mong muốn:** giáo viên tạo, duyệt và đưa được câu hỏi/flashcard từ node vào quá trình học tập.
+
+## 6. F04 Quản lý lớp học và nhóm học tập
+
+### 6.1. Mục tiêu
+
+Giáo viên tổ chức học sinh thành lớp hoặc khóa học, phân phối roadmap và theo dõi hoạt động của lớp/nhóm.
+
+### 6.2. Chức năng theo DOCX
+
+- Tạo và quản lý lớp học riêng.
+- Học sinh tham gia bằng lời mời, đường liên kết hoặc mã lớp.
+- Gán một hoặc nhiều roadmap cho lớp.
+- Đặt ngày bắt đầu, thời hạn và yêu cầu hoàn thành.
+- Xem danh sách học sinh và trạng thái tham gia.
+- Giao quiz, flashcard hoặc assignment cho cả lớp.
+- Gửi thông báo cho lớp hoặc một nhóm học sinh.
+- Phân nhóm học sinh trong cùng lớp.
+
+Roadmap public được đưa vào Community để cộng đồng xem và trao đổi; dữ liệu lớp không tự trở thành nội dung công khai.
+
+### 6.3. Luồng sử dụng
+
+1. Giáo viên tạo lớp và nhập thông tin cần thiết.
+2. Mời học sinh bằng hình thức được hỗ trợ.
+3. Học sinh đăng nhập, tham gia lớp và xuất hiện trong danh sách thành viên.
+4. Giáo viên gán roadmap, thiết lập lịch và yêu cầu học.
+5. Giao quiz, flashcard hoặc assignment cho lớp; phân nhóm khi cần.
+6. Học sinh học và làm bài trong lớp.
+7. Giáo viên theo dõi tình hình, gửi thông báo cho cả lớp hoặc nhóm liên quan.
+
+### 6.4. Làm rõ nghiệp vụ
+
+- Chỉ người có quyền quản lý lớp mới quản lý thành viên, giao nội dung hoặc gửi thông báo thay mặt lớp.
+- Nội dung lớp riêng tư được truy cập theo tư cách thành viên và quyền liên quan.
+- Cùng một roadmap có thể được nhiều lớp sử dụng; danh sách học sinh, lịch giao và kết quả của từng lớp phải phân biệt được.
+- Nhóm là cách tổ chức học sinh trong một lớp để theo dõi và trao đổi/giao nội dung phù hợp. DOCX chưa yêu cầu cơ chế một bài nộp hoặc một điểm chung cho cả nhóm.
+- Các hình thức tham gia lớp phải thể hiện rõ ai đã tham gia và ai chưa tham gia. Có cần giáo viên duyệt yêu cầu tham gia hay không cần chốt, không mặc định thêm bước duyệt.
+- Công khai roadmap không đồng nghĩa công khai danh sách lớp, bài nộp hoặc điểm học sinh.
+
+**Kết quả mong muốn:** giáo viên có không gian quản lý lớp/nhóm, giao nội dung và theo dõi đúng học sinh của lớp.
+
+## 7. F05 Phiên bản hóa và xuất bản roadmap
+
+### 7.1. Mục tiêu
+
+Giáo viên sửa roadmap mà không làm thay đổi đột ngột nội dung học sinh đang học. Chức năng này thay thế định hướng chỉnh sửa cộng tác realtime trong đề xuất của chủ dự án.
+
+### 7.2. Chức năng theo DOCX
+
+- Phân biệt Draft, Published và Archived.
+- Tạo phiên bản mới khi chỉnh sửa roadmap đã xuất bản.
+- Lưu lịch sử thay đổi node, edge và nội dung bài học.
+- So sánh hai phiên bản roadmap.
+- Khôi phục nội dung về phiên bản trước.
+- Cho giáo viên chọn thời điểm xuất bản phiên bản mới.
+- Thông báo khi roadmap được cập nhật.
+- Quy định học sinh tiếp tục học phiên bản cũ hay chuyển sang phiên bản mới.
+
+### 7.3. Luồng sử dụng
+
+1. Giáo viên tạo hoặc mở bản Draft để chỉnh sửa.
+2. Lưu và xem trước nội dung.
+3. Chọn xuất bản; hệ thống ghi nhận phiên bản Published và thời điểm tương ứng.
+4. Khi cần sửa nội dung đã xuất bản, giáo viên làm trên bản chỉnh sửa và tạo phiên bản mới khi xuất bản tiếp.
+5. Giáo viên xem lịch sử, so sánh hoặc chọn nội dung phiên bản cũ để khôi phục khi cần.
+6. Khi có bản mới, hệ thống thông báo và áp dụng cách giữ/chuyển phiên bản học theo quy tắc đã được xác định.
+
+### 7.4. Làm rõ nghiệp vụ
+
+- **Draft:** nội dung đang chuẩn bị/chỉnh sửa, chưa phải bản chính thức đang giao cho học sinh.
+- **Published:** nội dung đã được giáo viên xuất bản để sử dụng trong học tập.
+- **Archived:** phiên bản được lưu lại, không còn là bản đang được ưu tiên sử dụng; lịch sử cần được giữ để tra cứu.
+- Sửa bản nháp không được lập tức làm thay đổi bản học sinh đang sử dụng.
+- So sánh phiên bản cần giúp nhận biết phần node, edge hoặc nội dung đã thay đổi; không mặc định yêu cầu công cụ so sánh tới từng thao tác gõ phím.
+- Khôi phục cần lấy lại nội dung mong muốn và giữ được lịch sử để giải thích các thay đổi.
+- Cần biết học sinh/lớp đang sử dụng phiên bản nào. Không âm thầm thay nội dung đã làm bài rồi làm sai lệch điểm/kết quả cũ.
+- “Chọn thời điểm xuất bản” là yêu cầu gốc. Cách thực hiện bằng xuất bản chủ động hay hẹn giờ tự động cần xác nhận, không tự thêm cả hai cơ chế.
+- Không tiếp tục phát triển cộng tác chỉnh sửa realtime trong phạm vi này. Việc chỉnh sửa và lưu roadmap thông thường vẫn phải hoạt động.
+
+**Kết quả mong muốn:** giáo viên quản lý được bản đang sửa và bản đã công bố; học sinh không bị thay nội dung học đột ngột.
+
+## 8. F06 Dashboard phân tích và cảnh báo tiến độ
+
+### 8.1. Mục tiêu
+
+Học sinh hiểu tình hình học của mình; giáo viên đánh giá tiến độ, kết quả và nhận biết học sinh cần hỗ trợ.
+
+### 8.2. Nội dung theo DOCX
+
+- Tỷ lệ hoàn thành node của từng học sinh, dựa trên các hoạt động như bài tập và quiz của bài học.
+- Với bài học video có quiz, yêu cầu xem ít nhất **2/3 clip** trước khi được mở/làm quiz.
+- Tiến độ trung bình lớp dựa trên tiến độ node.
+- Thời gian học theo node hoặc nhóm chủ đề.
+- Điểm quiz và assignment.
+- Node có tỷ lệ bỏ dở cao.
+- Câu hỏi có tỷ lệ trả lời sai cao.
+- Học sinh không hoạt động trong một khoảng thời gian.
+- So sánh kết quả giữa các lớp hoặc các phiên bản roadmap.
+- Xuất báo cáo CSV hoặc Excel.
+- Gửi cảnh báo khi học sinh chậm tiến độ.
+
+### 8.3. Luồng của học sinh
+
+1. Mở dashboard cá nhân.
+2. Xem tiến độ theo roadmap/node, điểm và yêu cầu còn thiếu.
+3. Xem cảnh báo hoặc mốc học cần chú ý.
+4. Chọn node/bài kiểm tra liên quan để tiếp tục học.
+
+### 8.4. Luồng của giáo viên
+
+1. Chọn lớp hoặc roadmap/phiên bản trong phạm vi có quyền theo dõi.
+2. Xem tiến độ chung và kết quả từng học sinh.
+3. Xác định node khó, câu hỏi sai nhiều, người ít hoạt động hoặc chậm tiến độ.
+4. So sánh các lớp/phiên bản khi cần và xuất báo cáo.
+5. Theo dõi/gửi cảnh báo để học sinh biết cần thực hiện việc gì.
+
+### 8.5. Làm rõ nghiệp vụ
+
+- Cần xác định điều kiện hoàn thành node trước khi tính dashboard. Nếu node có quiz/bài tập bắt buộc, không chỉ dựa vào việc người học tự bấm “Done”.
+- Tiến độ roadmap được hiểu là số node học tập đã hoàn thành trên tổng node học tập thuộc phạm vi đang theo dõi; không tính node trang trí hoặc edge.
+- Đủ 2/3 thời lượng xem mới mở quiz video liên quan; việc mở quiz chưa đồng nghĩa đã hoàn thành bài học. Cách ghi nhận thời lượng xem cần được xác định trong Plan.
+- Bài kiểm tra không bắt buộc không được vô tình trở thành điều kiện chặn hoàn thành. Điều kiện đạt, trọng số điểm nếu có và cách kết hợp quiz/assignment cần chốt ở mục 11.
+- Học sinh chỉ xem kết quả của mình; giáo viên xem kết quả lớp/nội dung được phân quyền.
+- “Chưa làm”, “đang làm” và “chờ chấm” cần phân biệt; bài chưa chấm không tự coi là điểm 0 hoặc bài đã đạt.
+- Tiến độ trung bình lớp cần có cách tính nhất quán, thể hiện tập học sinh và phạm vi được tính.
+- “Bỏ dở” và “không hoạt động” cần định nghĩa trước khi hiển thị cảnh báo; không tự ấn định số ngày hoặc ngưỡng chưa được chủ dự án chọn.
+- Thời gian học là số liệu hoạt động được ghi nhận, không phải bằng chứng chắc chắn người học hiểu bài. Cách đo và giới hạn của số liệu cần thể hiện rõ.
+- So sánh lớp/phiên bản phải biết đang so sánh nội dung và kết quả nào; không trộn dữ liệu khiến báo cáo gây hiểu nhầm.
+- Cảnh báo phải chỉ rõ việc còn thiếu hoặc mốc bị trễ. Kênh và thời điểm gửi chưa được DOCX chốt; không mặc định thêm email hoặc lịch nhắc cụ thể.
+
+**Kết quả mong muốn:** cả học sinh và giáo viên có số liệu dễ hiểu, đúng phạm vi và đủ để biết bước học/hỗ trợ tiếp theo.
+
+## 9. F07 Community theo chủ đề và mục tiêu
+
+### 9.1. Mục tiêu
+
+Xây dựng không gian chia sẻ roadmap và trao đổi kiến thức theo mục tiêu học tập. Ví dụ “Trở thành Backend Engineer” là chủ đề/mục tiêu; các roadmap là những lộ trình giúp đạt mục tiêu đó.
+
+Cả giáo viên và học sinh đều có thể đóng góp. Học sinh không bị giới hạn chỉ bình luận dưới roadmap của giáo viên.
+
+### 9.2. Nội dung trong một chủ đề
+
+- Roadmap public do giáo viên chia sẻ.
+- Bài chia sẻ/trao đổi học tập của thành viên.
+- Câu hỏi riêng do học sinh hoặc giáo viên đăng.
+- Câu trả lời và bình luận liên quan.
+
+Đây là cách tổ chức nội dung để đáp ứng yêu cầu blog/trao đổi học tập trong DOCX; không kéo theo mạng xã hội hoặc nhắn tin riêng.
+
+### 9.3. Luồng giáo viên chia sẻ roadmap
+
+1. Chọn roadmap đã đủ điều kiện công khai.
+2. Đưa roadmap vào Community theo chủ đề/mục tiêu phù hợp.
+3. Thành viên xem roadmap và trao đổi nội dung học tập liên quan.
+4. Thông tin lớp và kết quả học sinh vẫn giữ phạm vi riêng.
+
+### 9.4. Luồng học sinh đăng câu hỏi riêng
+
+1. Học sinh đăng nhập và chọn chủ đề phù hợp.
+2. Chọn tạo câu hỏi/bài viết, nhập tiêu đề và nội dung vấn đề.
+3. Có thể gắn roadmap hoặc node công khai liên quan; không bắt buộc phải có nguồn gắn kèm.
+4. Đăng câu hỏi vào chủ đề.
+5. Giáo viên và học sinh khác đọc, trả lời hoặc trao đổi thêm.
+6. Người đăng quay lại xem phản hồi và tiếp tục thảo luận.
+
+Ví dụ: trong chủ đề “Trở thành Backend Engineer”, học sinh có thể hỏi “Nên học SQL trước hay Spring Boot trước?” mà không cần sở hữu hoặc chọn một roadmap cụ thể.
+
+### 9.5. Làm rõ nghiệp vụ
+
+- Chủ đề là nơi tập hợp nội dung theo mục tiêu; roadmap là một loại nội dung bên trong chủ đề.
+- Bài hỏi độc lập thuộc chủ đề và người đăng, không bắt buộc thuộc roadmap do giáo viên tạo.
+- Quyền đặt câu hỏi và trao đổi dành cho cả hai vai trò, không chỉ giáo viên.
+- Ghi chú riêng tư, bài nộp, điểm và tài liệu lớp riêng không được tự đưa ra Community.
+- Chỉ nội dung được phép công khai mới hiển thị cho cộng đồng.
+- Ai quản lý chủ đề, có duyệt bài hay không và ai được đọc khi chưa đăng nhập là chi tiết cần chốt; không tự bổ sung quy trình kiểm duyệt nhiều bước.
+
+**Kết quả mong muốn:** Community vừa là nơi tìm roadmap theo mục tiêu, vừa là nơi học sinh và giáo viên chủ động đăng nội dung và trao đổi.
+
+## 10. F08 Deadline cho từng node
+
+### 10.1. Mục tiêu
+
+Cho giáo viên đặt thời hạn học theo từng bài/node, giúp học sinh theo kịp lịch và làm cơ sở theo dõi chậm tiến độ.
+
+### 10.2. Luồng sử dụng
+
+1. Giáo viên đặt hoặc chỉnh deadline cho node trong phần nội dung được giao học.
+2. Học sinh xem được node nào có hạn và thời hạn tương ứng.
+3. Hệ thống đối chiếu trạng thái hoàn thành với deadline để hiển thị trong hạn/quá hạn.
+4. Thông tin quá hạn phục vụ dashboard và cảnh báo ở F06.
+5. Khi giáo viên đổi deadline, giao diện và phần theo dõi dùng mốc đã cập nhật.
+
+### 10.3. Làm rõ nghiệp vụ
+
+- Deadline là hạn hoàn thành một node, cần hiển thị rõ ngày/giờ áp dụng.
+- Không mặc định mọi node đều phải có deadline nếu giáo viên chưa đặt.
+- Cần phân biệt quá hạn với chưa đạt yêu cầu học tập: người học có thể đã đạt nhưng hoàn thành muộn.
+- Khi cùng roadmap dùng ở nhiều lớp, cần xác định deadline thuộc nội dung dùng chung hay lịch giao riêng cho lớp; không tự đặt một mốc chung khiến mọi lớp bị ảnh hưởng ngoài ý muốn.
+- Deadline của node và hạn nhận quiz/assignment cần thống nhất để học sinh biết mình còn được làm gì.
+- DOCX chưa quy định hết hạn sẽ khóa học/khóa nộp hay chỉ cảnh báo, nên không tự chọn thay chủ dự án.
+- Gia hạn riêng từng học sinh và deadline tự học cá nhân là đề xuất thêm ở mục 12, không phải yêu cầu bắt buộc của F08.
+
+**Kết quả mong muốn:** node có thời hạn rõ ràng; học sinh biết lịch học và giáo viên theo dõi được tiến độ so với hạn.
+
+## 11. Những chi tiết cần chốt khi Astra lên Plan
+
+Các câu hỏi dưới đây dùng để hoàn thiện cách thực hiện yêu cầu gốc. Chúng không phải danh sách chức năng mới và không yêu cầu dừng mọi phân tích cho đến khi có đủ câu trả lời.
+
+| Nội dung | Điểm cần làm rõ |
+| --- | --- |
+| Hoàn thành node | Đã nộp bài hay phải được chấm đạt? Quiz cần đạt mức nào? Nếu có nhiều hoạt động bắt buộc thì kết hợp ra sao? |
+| Câu hỏi bắt buộc/không bắt buộc | Áp dụng cho từng câu hỏi, cả bài kiểm tra hay cả hai? Cách tính điểm và hoàn thành tương ứng? |
+| Video và quiz | Hỗ trợ nguồn video nào, ghi nhận đủ 2/3 bằng cách nào? |
+| Tài nguyên và highlight | Xác nhận hoàn thành tài liệu theo cách nào? Highlight ở nội dung nào/định dạng nào? |
+| Tham gia lớp | Các cách mời/mã/liên kết được hỗ trợ ở lần triển khai đầu? Có cần giáo viên duyệt không? |
+| Phiên bản | Ai quyết định giữ/chuyển phiên bản, xử lý tiến độ đang có thế nào? “Chọn thời điểm xuất bản” có bao gồm hẹn giờ tự động không? |
+| Dashboard | Cách tính điểm tổng hợp khi làm nhiều lần, tiến độ trung bình, bỏ dở, không hoạt động và thời gian học? |
+| Cảnh báo | Nhắc trong ứng dụng hay kênh khác; gửi khi nào và cho ai? |
+| Community | Ai tạo/quản lý chủ đề, quyền đọc công khai và cách quản lý bài viết? |
+| Deadline | Dùng lịch riêng cho lớp hay mốc chung, chỉ cảnh báo hay khóa sau hạn, liên hệ với hạn nộp bài ra sao? |
+
+Không tự gán ngưỡng điểm, số ngày nhắc, số phút không hoạt động hoặc cơ chế duyệt thành yêu cầu đã được chủ dự án xác nhận. Nếu cần giả định để lên Plan, Astra ghi rõ giả định đó và ảnh hưởng của nó.
+
+## 12. Đề xuất bổ sung tùy chọn không bắt buộc
+
+Các ý dưới đây **không phải phần bổ sung bắt buộc cho tám nhóm trong DOCX**. Chỉ đưa vào phạm vi triển khai khi chủ dự án đồng ý; nếu chưa đồng ý thì để riêng, không lấy làm điều kiện phải hoàn thành tính năng gốc.
+
+| Đề xuất thêm | Giá trị có thể mang lại |
+| --- | --- |
+| Gia hạn riêng cho từng học sinh | Hỗ trợ trường hợp cá nhân không theo kịp lịch chung |
+| Mục tiêu/deadline cá nhân cho tự học | Hỗ trợ người học tự xây lịch riêng |
+| Đánh dấu câu trả lời được chấp nhận/đã giải quyết | Giúp theo dõi câu hỏi Community |
+| Thích, theo dõi bài/chủ đề và thông báo phản hồi | Tăng tương tác trong Community |
+| Báo cáo vi phạm, quy trình kiểm duyệt chi tiết | Hỗ trợ quản lý Community khi mở rộng sử dụng |
+| Quy trình duyệt thành viên bằng mã lớp, vai trò đồng giảng viên chi tiết | Phục vụ lớp đông hoặc nhiều người quản lý |
+| Cơ chế nộp bài và tính điểm chung cho nhóm | Phục vụ hoạt động học nhóm ngoài việc phân nhóm đã có trong DOCX |
+| Tự động kế thừa kết quả khi chuyển phiên bản hoặc học cùng nội dung ở lớp khác | Giảm làm lại khi đã chốt được quy tắc công nhận kết quả |
+| Lịch nhắc cụ thể như trước hạn 24 giờ hoặc sau 7 ngày không hoạt động | Chỉ là lựa chọn cấu hình có thể xem xét; không phải mặc định đã chốt |
+| Thống kê nâng cao theo lượt làm đầu/cuối/cao nhất hoặc dự báo nguy cơ bỏ học | Mở rộng phân tích ngoài các chỉ số cơ bản đã yêu cầu |
+
+Các cách triển khai như phát hiện xung đột nhiều tab, chống gửi lặp, phương pháp đo video chi tiết, cơ chế chạy nền hoặc cách lưu snapshot là quyết định kỹ thuật cần cân nhắc theo repo. Không biến mọi cơ chế nâng cao thành nhóm chức năng sản phẩm mới. Plan vẫn phải bảo đảm các hành vi cơ bản như đúng quyền, lưu đúng nội dung và không làm sai kết quả học.
+
+## 13. Đầu ra mong muốn từ Astra
+
+Dựa vào tài liệu này và mã nguồn hiện tại, Astra lập Plan gồm:
+
+1. Đối chiếu F01–F08: phần đã có, cần sửa và cần bổ sung; tránh xây lại phần dùng được.
+2. Luồng sử dụng và dữ liệu cần có để đáp ứng từng chức năng.
+3. Thay đổi frontend/backend và phụ thuộc dịch vụ hiện hữu; chưa cần tự tách thêm microservice.
+4. Thứ tự triển khai hợp lý theo phụ thuộc, có thể chia giai đoạn nhưng giữ rõ phạm vi yêu cầu gốc.
+5. Cách chuyển từ chỉnh sửa realtime sang quản lý phiên bản mà vẫn chỉnh sửa/lưu được roadmap và giữ dữ liệu hiện có.
+6. Những quyết định còn thiếu ở mục 11; phân biệt giả định với thông tin đã được xác nhận.
+7. Cách kiểm chứng các luồng chính: giáo viên tạo/giao nội dung, học sinh học/làm bài, xem tiến độ, sử dụng phiên bản và trao đổi Community.
+8. Để các ý ở mục 12 thành phần tùy chọn riêng, không mặc định tính vào khối lượng bắt buộc.
+
+Mục tiêu của Plan là hoàn thiện những chức năng chủ dự án đã đề xuất với mức thiết kế vừa đủ, phù hợp với MeMap hiện tại.
