@@ -231,3 +231,140 @@ Errors use non-1000 codes. See `docs/ERROR_CODES.md`.
 
 - Roadmap queries are cached with a **Caffeine + Redis** dual-layer cache.
 - Eviction happens on write operations (create/update/delete roadmap).
+
+---
+
+## Giao học, tiến độ, dashboard và cảnh báo lớp
+
+### Mở roadmap được giao trong ứng dụng chung
+
+- `GET /api/assigned-roadmaps` (qua gateway `/roadmap/api/assigned-roadmaps`): danh sách lần giao của các lớp học sinh hiện còn tham gia, lọc nhóm theo quyền hiện tại. Mỗi mục có `classId`, `allocationId`, `roadmapId`, `versionId`, `className`, `name`, `schedule`, `started`; không trả nội dung node/đáp án. Chủ lớp quản lý lần giao tại trang lớp.
+- Tab Roadmap/Shared With Me hiển thị từng lần giao và tên lớp. Cùng một nguồn được giao ở hai lớp vẫn có hai mục riêng. URL mở là `/roadmap/{roadmapId}?classId={classId}&allocationId={allocationId}`.
+- Trang `ViewRoadmapPage` hiện hữu tải snapshot từ API chi tiết allocation và mở bằng `RoadmapViewer`/`ContentView`. Nội dung node, reader/video, bài tập và tiến độ dùng scope của lần giao. Không gọi API roadmap mutable hoặc kết quả toàn cục thay cho snapshot khi thiếu quyền/lỗi/start date chưa tới.
+- Trang lớp giữ cấu hình giao học/lịch/chuyển phiên bản, báo cáo và nút mở roadmap; không chứa sơ đồ/reader/bài làm riêng. Chủ lớp cấu hình Activity bắt buộc trong trang roadmap được giao.
+- Flashcard của roadmap được giao xuất hiện trong tab Flashcard học sinh (`/flashcards/student`), không có giao diện học thẻ nhúng trên roadmap. `GET /api/v1/student/flashcards/sets` bổ sung bộ thẻ snapshot được giao đang đến ngày học, với `scope`, `className`, `effectiveDeadline` và progress riêng theo instance allocation/version. Start dùng endpoint flashcard của allocation; sau đó màn `FlashcardStudyPage` dùng các API session hiện hữu (đọc/rate/complete), server kiểm tra lại scope/quyền. Flashcard được chia sẻ trực tiếp ngoài lớp giữ luồng cũ. Kết quả hoàn thành vẫn góp vào tiến độ node tương ứng của roadmap.
+- Bản xuất bản không cấp quyền sửa Draft. Các công cụ chỉ hỗ trợ nguồn mutable (ghi chú nguồn, glossary, comment nguồn) không được chuyển sang snapshot khi chưa có hợp đồng scope; chúng vẫn giữ nguyên ở luồng roadmap ngoài lớp. Lịch sử focus/viewport/node đang mở được tách theo allocation/version.
+
+Phần này mô tả hợp đồng của code trong working tree ngày 29/10/2026, không chứng nhận đã nghiệm thu luồng chung. Các module thuộc roadmap-service hiện hữu, learning không phải service riêng. Tích hợp notification dùng transport hiện có. Quyết định nghiệp vụ xem [DECISIONS.md](../implementation-plan/DECISIONS.md); trạng thái kiểm chứng xem ACCEPTANCE.md tại repo tổng.
+
+### C2 — Phiên bản xuất bản, giao học và hợp đồng learning
+
+Owner chính: C; phần publication tối thiểu thuộc A, mở rộng learning thuộc B. Người dùng đã cho phép triển khai các phụ thuộc A2/B2 trong phiên 29/10/2026 và yêu cầu coi review A/B là đã hoàn tất. Đây không phải xác nhận toàn bộ F05, B2 hoặc C3–C6 đã đạt nghiệm thu.
+
+#### Phiên bản xuất bản
+
+- `GET /api/publications/sources`: nguồn roadmap do giáo viên hiện tại sở hữu, kèm định danh nội dung để chọn.
+- `GET /api/publications/{roadmapId}/versions`: danh sách snapshot xuất bản. Kiểm tra quyền nguồn; metadata không chứa đáp án.
+- `POST /api/publications/{roadmapId}/versions`: `{quizIds, flashcardIds, assignmentIds, approveContent:true}`. Chỉ chủ roadmap có role TEACHER được xuất bản. Người xuất bản xác nhận đã xem/sửa/duyệt nội dung trước thao tác này. Nội dung phải thuộc đúng nguồn và người xuất bản; quiz/flashcard không được rỗng. Nội dung cấp roadmap chưa có node vẫn được xuất bản; nếu đã chỉ định node thì node phải tồn tại trong roadmap và không phải node trang trí. Snapshot giữ nguyên scope nguồn, không tự gán node hoặc sửa nội dung nguồn.
+
+Collection `PublishedRoadmapVersion` chứa snapshot node/edge và nội dung quiz, flashcard, assignment tại lần xuất bản. Mongo converter tạo bản sao sâu, bỏ các back-reference transient. Không có endpoint sửa/xóa snapshot. Không suy diễn `visible=true` hoặc một roadmap mutable thành phiên bản xuất bản. Nội dung chọn trong allocation phải có trong snapshot.
+
+Phần này cung cấp publication để C2 hoạt động; không tuyên bố hoàn tất compare/restore/archive, vòng đời migration/realtime, workflow AI hoặc mọi yêu cầu tài nguyên của A.
+
+#### Allocation và lịch
+
+Prefix: `/api/classes/{classId}/allocations`. GET danh sách/`/{allocationId}` kiểm tra thành viên hiện tại và nhóm hiện tại. POST chỉ chủ lớp/TEACHER:
+
+```json
+{
+  "roadmapId": "roadmap-example",
+  "versionId": "published-version-example",
+  "groupId": null,
+  "contentKeys": ["QUIZ:quiz-example"],
+  "completionRequirements": "Yêu cầu học do giáo viên mô tả",
+  "schedule": {
+    "startsAt": "2026-11-01T01:00:00Z",
+    "deadline": "2026-11-07T16:00:00Z",
+    "nodeDeadlines": {"node-example": "2026-11-05T16:00:00Z"}
+  }
+}
+```
+
+`classId`, `allocationId`, `versionId` là định danh riêng. `completionRequirements` hiện lưu mô tả của giáo viên, không tự diễn giải thành công thức hoàn thành node; quy tắc tính tiến độ nằm ở phần dữ kiện học bên dưới.
+
+- `PUT /{allocationId}/schedule`: `{schedule, revision}` thay toàn bộ lịch. Mọi thời điểm là Instant UTC; UI nhập theo múi giờ trình duyệt rồi chuyển UTC. Hạn không trước ngày bắt đầu. Xóa override bằng cách bỏ key node khỏi map; fallback sang hạn allocation; `deadline:null` và map rỗng nghĩa là không có hạn. Không sửa lịch toàn cục của nguồn.
+- `PUT /{allocationId}/version`: `{versionId, contentKeys, revision}`. Giáo viên xác nhận rõ. Chỉ nhận bản đã xuất bản của cùng roadmap, kiểm tra lại quyền nguồn và lịch/node hợp lệ. Publication mới không tự chuyển bất kỳ lớp nào.
+- `revision` là optimistic locking: yêu cầu cũ hoặc hai thao tác đua nhau trả 409; tải lại trước khi lưu lại. Không âm thầm ghi đè chỉnh sửa mới hơn.
+- Nếu bản mới bỏ node đang có override, giáo viên bỏ override trước khi chuyển; không tự bỏ hạn mà chưa thông báo.
+
+#### Learning cùng engine hiện hữu
+
+Prefix: `/api/classes/{classId}/allocations/{allocationId}/learning/{versionId}`. Backend xác định `LearningScope(classId,allocationId,versionId,contentId)` từ đường dẫn đã kiểm tra; không tin userId/scope tự khai trong body.
+
+- Quiz: `POST /quizzes/{contentId}/start`, `GET /quizzes/{contentId}/attempts`, `GET /quizzes/{contentId}/attempts/{attemptId}`, `POST /quizzes/{contentId}/attempts/{attemptId}/submit`. Dùng `QuizAttemptServiceImpl`, repository và mapper đang có. Start/resume không trả đáp án. Submit từ chối câu lặp, giữ raw score, không dùng ngưỡng pass legacy để suy diễn node hoàn thành.
+- Flashcard: `POST /flashcards/{contentId}/start`, `PUT /flashcards/{contentId}/sessions/{sessionId}/cards/{cardId}`, `POST /flashcards/{contentId}/sessions/{sessionId}/complete`. Dùng `FlashcardService` và `FlashcardStudySession` đang có. Kết thúc phiên không phải chứng nhận node hoàn thành.
+- Assignment: `GET /assignments/{contentId}`, `POST /assignments/{contentId}/submit`, `GET /assignments/{contentId}/submission`; chủ lớp dùng `GET /assignments/{contentId}/submissions` và `PUT /assignments/{contentId}/submissions/{submissionId}/grade`. Tái sử dụng service/repository/mapper/storage/profile đang có. Phần class cho phép nộp sau hạn; bài nộp PENDING đến khi chủ lớp chấm. Không áp dụng cửa sổ khóa nộp/chấm toàn cục của nguồn.
+
+Khóa instance nội dung của engine là `allocationId:versionId:contentId`, **không phải versionId thay thế**. Nó tách count/resume/result và unique assignment/student hiện có cho từng allocation/version. Quiz chứa snapshot và scope; assignment submission/flashcard session lưu scope. Không ghi các nội dung instance vào collection Quiz/FlashcardSet/Assignment nguồn. Vì vậy không phát sinh bản clone mà API giáo viên cũ có thể sửa, hoặc nội dung class bị lẫn vào danh sách nguồn.
+
+Kết quả scoped lưu `late` và `effectiveDeadline` tại thời điểm nộp/kết thúc. Override node áp dụng quiz/flashcard gắn node; assignment hiện hữu chưa có nodeId nên dùng hạn allocation. Ngày bắt đầu, tư cách lớp/nhóm được kiểm tra lại khi truy cập/lưu. Sau chuyển bản, chỉ đọc bằng chứng bản cũ đã từng được giao, không ghi tiếp vào bản cũ hoặc đổi nhãn kết quả. Giáo viên nguồn không tự có quyền xem bài của lớp do người khác quản lý.
+
+API ngoài lớp giữ luồng hiện có. Các đường lấy/ghi trực tiếp quiz attempt và flashcard session scoped vẫn kiểm tra quyền allocation, tránh bypass bằng endpoint cũ. Danh sách quiz attempt toàn cục không trả scoped attempts; xem chúng trong ngữ cảnh lớp.
+
+#### Thông báo và khả năng gửi lại
+
+Thay đổi allocation/lịch/phiên bản lưu notice cùng allocation trước khi gửi. Mỗi notice giữ định danh sự kiện và enrollment người nhận ở thời điểm thay đổi. Dùng `ClassAnnouncementService` và template `CLASS_ANNOUNCEMENT` hiện hữu; retry chỉ gửi những enrollment còn hợp lệ trong lớp/nhóm, không gửi lại người đã có delivery evidence. Nội dung chuông chung, không chứa tên bài/nội dung lớp riêng tư.
+
+`referenceType=CLASS_ALLOCATION`, `referenceId=classId:allocationId` điều hướng tới `/classes/{classId}#allocation-{allocationId}`; trang lớp kiểm tra quyền hiện tại. Event ID ổn định theo notice/người nhận để consumer đang có chống trùng. Chủ lớp có thể `POST /{allocationId}/notifications/retry`, hoặc retry announcement đang pending. Lỗi transport không làm mất lịch/phiên bản đã lưu.
+
+#### Xác minh và môi trường
+
+`ClassAllocationApiIntegrationTest` dùng MockMvc + security production + MongoDB riêng `c2_test_allocation_<UUID>`, publisher mock, storage/profile mock. Không gọi Keycloak/gateway, không phải browser E2E. Test chỉ drop database có tiền tố riêng sau khi kiểm tra tên.
+
+```powershell
+### Chạy tại roadmap-service, chỉ khi C1_TEST_MONGO_URI trỏ tới MongoDB kiểm thử đã xác định của nhóm.
+.\mvnw.cmd '-Dtest=ClassAllocationApiIntegrationTest' test
+```
+
+Chỉ tính PASS khi test thực sự chạy, không skip. Không dựng container/image/stack riêng theo người phụ trách. Nghiệm thu tích hợp dùng roadmap xuất bản và nội dung duyệt qua ứng dụng chung, không seed DB để thay thế luồng A/B. Xem hướng dẫn và kết quả trong ACCEPTANCE.md tại repo tổng. Collections publication/allocation là bổ sung; không backfill kết quả lịch sử thành dữ liệu lớp.
+
+### Dữ kiện học và tiến độ C3
+
+Owner C/C3, tích hợp A5/B2; quyết định D01/D02/D04/D05/D11 ngày 29/10/2026. Scope kết quả luôn là classId/allocationId/versionId/studentId, không kế thừa điểm giữa các lớp hoặc snapshot.
+
+API dưới `/api/classes/{classId}/allocations/{allocationId}/study/{versionId}`:
+
+- GET/PUT `/plan`: giáo viên chủ lớp cấu hình Activity bắt buộc. PUT mang revision; tài nguyên chưa biết loại phải chọn DOCUMENT/VIDEO; VIDEO cần durationSeconds và quizIds. Quiz/flashcard cấp roadmap chưa gắn node và assignment cho phép giáo viên chọn node thật trong kế hoạch lớp; hoạt động bắt buộc phải có node hợp lệ. Nội dung đã gắn node trong snapshot không được chuyển node qua plan. Không thay URL snapshot qua cấu hình.
+- POST `/heartbeat`: eventId UUID ổn định khi retry, activityKey, interactedAt, position/playing/playbackRate. Server dùng thời gian nhận, giới hạn tương tác 120 giây; cursor toàn user chỉ ghi nhận một ngữ cảnh, tránh cộng chồng nhiều tab/lớp.
+- POST `/documents/{activityKey}/confirm`: chỉ hợp lệ khi đã mở và đủ 30.000 ms học tương tác. Mở không phải hoàn thành; xác nhận lặp không nhân dữ kiện.
+- GET `/progress`: học sinh chỉ đọc mình, owner đọc học sinh thuộc lớp, không lộ tài nguyên trước startsAt. Thu hồi quyền có hiệu lực khi đọc/ghi tiếp theo.
+
+Video lấy hợp các đoạn phát liên tục hợp lệ, bỏ khoảng tua và không cộng lặp; đủ 2/3 duration thì satisfied. Server chặn start quiz liên quan dù gọi API trực tiếp. UI hỗ trợ HTML5 và YouTube IFrame API của editor hiện hữu; nguồn không đo được không tự đạt. Duration do giáo viên cấu hình cần đúng video. Không chứng nhận mọi nhà cung cấp video. YouTube live chưa được nghiệm thu trình duyệt trong phiên này.
+
+Node hoàn thành khi mọi Activity required đạt. Quiz dùng HIGHEST >=50%; assignment đã nộp (kể cả chờ chấm) đạt, REJECTED thu hồi và nộp lại khôi phục. Câu hỏi requiredBeforeSubmit độc lập Activity required. Flashcard phải đánh giá đủ thẻ trước complete. Node chỉ có optional có thể hoàn thành khi plan đã cấu hình; node trang trí hoặc không có Activity không góp mẫu số, roadmap rỗng có 0%, không giả 100%.
+
+Progress trả configured, totalNodes/completedNodes/percent, nodes với missing, deadline, trạng thái pending/overdue/abandoned, activeMillis và activities với score/evidence. Abandoned: node chưa hoàn thành, không hoạt động 3 ngày. C4/C5 dùng dữ kiện này, không ghi trạng thái hoàn thành thủ công. Deadline thay đổi chỉ đổi cách đánh giá thời hạn hiện tại; lịch sử attempt/scope giữ nguyên. Giáo viên chấm bài và tự động hết giờ quiz không phải hoạt động mới của học sinh.
+
+Giới hạn: heartbeat chứng minh tín hiệu tương tác trình duyệt, không chứng minh sự chú ý của con người; không tin client gửi số giây cộng dồn. Crash giữa ghi event và cập nhật cursor có thể làm thiếu thời gian, không được nhân thời gian khi retry.
+
+### Báo cáo lớp C4
+
+Owner C/C4/F06, tích hợp B4/A6. D10: HIGHEST; chỉ người đã nộp góp điểm, toàn sĩ số góp tiến độ. D11: heartbeat timeout 2 phút, inactive 7 ngày, bỏ dở node 3 ngày.
+
+- GET `/api/classes/{classId}/dashboard`: owner xem toàn lớp (scope CLASS); học sinh chỉ mình (SELF), không thống kê câu hỏi của người khác. Dữ liệu current allocation/version, thời gian ALL_TIME, generatedAt và sources công khai nguồn tính. Học sinh chưa được mở allocation không nhận URL nội dung.
+- GET `/dashboard/compare?otherClassId=...`: chỉ chủ cả hai lớp, trả left/right độc lập, giữ version và mẫu số từng lớp.
+- GET `/dashboard/export`: chủ lớp, CSV UTF-8 BOM có header, record STUDENT/NODE/QUESTION/ASSESSMENT, 36 cột. Quote/escape và phòng spreadsheet formula injection. Quyền lấy lại khi request, không cung cấp URL file công khai.
+
+Điểm quiz học sinh là trung bình HIGHEST từng quiz đã nộp trong current scope; trung bình lớp là trung bình các học sinh có điểm, quizContributors ghi mẫu số. Không lấy bài chưa nộp làm 0. Assignment có điểm theo thang riêng ở assessments; chờ chấm averageScore=null, pendingStudents tách riêng, không gộp thang assignment với phần trăm quiz.
+
+Tiến độ học sinh là số node hoàn thành/tổng node học thực của các lần giao hiện tại; trung bình lớp lấy đủ roster hiện tại, kể cả chưa học hoặc không được giao (0%). Không cộng node trang trí/rỗng. Tổng thời gian và missing/abandoned theo dữ kiện C3. lastActiveAt gồm hoạt động học tất cả version trong lớp, không tính lúc giáo viên chấm bài hoặc server tự nộp do hết giờ. Inactive tính từ max(lastActiveAt, joinedAt), đủ 7 ngày.
+
+questions chỉ owner: đếm trả lời đã được chấm của attempt đã submit, incorrectCount không đếm câu chưa trả lời hoặc chưa có isCorrect. Thống kê tất cả lượt nộp, không chỉ lượt HIGHEST; khác với điểm tổng kết và được hiển thị rõ trên UI. Historical version không bị sửa khi chuyển version, không nhập dữ kiện lớp khác.
+
+### Cảnh báo học tập C5
+
+Owner C/C5/F06; quyết định D12 ngày 29/10/2026. `LearningAlertService.scheduledScan` chạy cron `0 0 8 * * *`, zone Asia/Bangkok (UTC+7). Không có endpoint tự kích gửi ngoài lịch.
+
+- DUE_SOON: node đã cấu hình, allocation đã bắt đầu, còn thiếu required Activity, hạn <=24h tới.
+- OVERDUE: cùng điều kiện nhưng hiện tại đã vượt hạn. Đúng hạn chưa vượt thuộc DUE_SOON.
+- INACTIVE: gửi owner khi học sinh đủ 7 ngày không hoạt động từ max(ngày gia nhập, hoạt động học cuối). Không dùng chấm bài làm hoạt động học.
+
+Node hoàn thành (kể cả assignment pending), optional hoặc không có deadline không nhận cảnh báo deadline. Abandoned 3 ngày chỉ là chỉ số dashboard, không tự thêm loại thông báo.
+
+Outbox `ClassLearningAlert` được insert trước publish. ID SHA-256 scope/type/receiver/enrollment/deadline hoặc inactivity basis, retry cùng eventId; consumer dùng `class-learning-alert:{eventId}` độc lập ID Redis. Với loại mới, notification có `_id` ổn định và insert nguyên tử để worker đồng thời không nhân inbox/push; không phụ thuộc auto-index-creation. Lỗi gửi giữ sentAt=null và thử lại lần quét tiếp theo nếu còn hiệu lực. Một DUE_SOON và một OVERDUE cho cùng deadline; không gửi lặp hàng ngày cùng loại. Đổi hạn/basis/enrollment tạo sự kiện khác.
+
+Trước phát và khi đọc, tính lại roster/nhóm/phiên bản/requirement/hoàn thành/deadline/basis. Cảnh báo cũ mất hiệu lực không được gửi lại/hiện chi tiết. GET `/api/classes/{classId}/learning-alerts`: owner thấy cảnh báo còn hiệu lực lớp; học sinh chỉ receiver của mình và enrollment hiện tại. Không có quyền xem lớp trả 403. Chi tiết trả lý do, tên bài, hoạt động còn thiếu, basis là hạn hoặc mốc hoạt động.
+
+Redis template/referenceType `CLASS_LEARNING_ALERT`, referenceId `{classId}:{alertId}`, metadata eventId/alertType. Inbox và SSE chỉ chứa lời nhắc chung theo loại; không chứa tên lớp, học sinh, node hay bài riêng. Frontend chuông mở `/classes/{classId}#learning-alert-{alertId}`; trang lớp lấy chi tiết lại, báo hết hiệu lực khi không còn quyền/điều kiện. Đây là kênh In-App, không email/push.
+
+Service tắt tại giờ quét sẽ không bù các nhắc đã hết hiệu lực; lần lịch sau đánh giá điều kiện hiện tại. Không backfill hay thay dữ liệu thật. Test dùng clock kiểm soát và DB riêng; cần phân biệt xác minh clock 08:00 với chạy lịch ngoài đời đúng 08:00.

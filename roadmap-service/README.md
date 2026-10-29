@@ -110,6 +110,8 @@ app:
 
 For detailed API endpoints, request/response formats, and examples, see [API.md](./API.md).
 
+Hợp đồng giao học/phiên bản, learning theo lớp, dữ kiện học/tiến độ, dashboard/CSV và cảnh báo được gộp trong mục [Giao học, tiến độ, dashboard và cảnh báo lớp](./API.md#giao-học-tiến-độ-dashboard-và-cảnh-báo-lớp). Đây là mô tả code đang tích hợp; kết quả kiểm chứng nằm trong `ACCEPTANCE.md` tại repo tổng.
+
 ## Architecture
 
 For architectural details, design patterns, and component interactions, see [ARCHITECTURE.md](./ARCHITECTURE.md).

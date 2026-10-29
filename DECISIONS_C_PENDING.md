@@ -1,5 +1,7 @@
 # Phương án D11/D12 do Người C chuẩn bị
 
+> Cập nhật 29/10/2026: người dùng đã chốt D11 (heartbeat tương tác, timeout 2 phút; inactive 7 ngày, bỏ dở 3 ngày) và D12 (nhắc trước 24h/quá hạn cho học sinh, inactive 7 ngày cho giáo viên, in-app lúc 08:00 UTC+7). Nguồn quyết định hiện hành là `implementation-plan/DECISIONS.md`; phần đề xuất dưới đây được giữ làm lịch sử, không còn là trạng thái OPEN của D11/D12.
+
 Trạng thái: **ĐỀ XUẤT, CHƯA ĐƯỢC CHỐT**. Không dùng tài liệu này làm bằng chứng hoàn thành C3–C5. D07/D08/D14 đã có xác nhận riêng; tài liệu này không thay đổi các quyết định đó.
 
 ## D11 — Hoạt động gần nhất và thời gian học

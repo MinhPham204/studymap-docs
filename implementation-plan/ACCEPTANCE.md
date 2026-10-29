@@ -1,6 +1,6 @@
 # Ma trận kiểm thử và nghiệm thu F01–F08
 
-Trạng thái: **Chưa chạy**. Đây là checklist cho giai đoạn triển khai, không phải báo cáo kết quả.
+Đây là ma trận kế hoạch, không phải chứng nhận mọi tính năng đã chạy. Cập nhật 29/10/2026: kết quả kiểm chứng và giới hạn được gộp trong `ACCEPTANCE.md` tại repo tổng; hợp đồng API nằm trong [API roadmap-service](../roadmap-service/API.md). Task nghiệm thu tích hợp C2–C5 còn mở sau khi bỏ bộ kiểm thử riêng. Các checkbox xuyên suốt chỉ đóng khi đủ bằng chứng toàn phạm vi A/B/C; phần chưa kiểm chứng giữ NOT RUN.
 
 | Feature | Phase / owner | Kịch bản bắt buộc | Bằng chứng cần lưu |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ Trạng thái: **Chưa chạy**. Đây là checklist cho giai đoạn triển kh
 | F04 | 1–2 / C | Lớp, lời mời/link/mã theo phạm vi chốt; member state; nhiều roadmap; lịch/yêu cầu; quiz/flashcard/assignment; nhóm và thông báo lớp/nhóm | E2E hai lớp và negative permission tests |
 | F05 | 1–2,5 / A | Draft/Published/Archived, edit tạo bản mới, history/compare/restore, thời điểm publish, thông báo, giữ/chuyển phiên bản; editor không realtime | API immutable snapshot + E2E version + migration rehearsal |
 | F06 | 3–4 / C chủ trì, A/B cung cấp | Node completion từ hoạt động; video 2/3; trung bình lớp; thời gian node/chủ đề; quiz/assignment; bỏ dở/sai nhiều/inactive; so sánh lớp/bản; CSV hoặc Excel; cảnh báo | Fixture biết trước kết quả + report/API/UI/export đối chiếu |
-| F07 | 4 / C | Topic/mục tiêu; public roadmap; bài chia sẻ/câu hỏi độc lập của teacher/student; answer/comment; nguồn public tùy chọn; không rò dữ liệu lớp | E2E hai vai trò/khách theo D13 + quyền nguồn |
+| F07 | 4 / B (C review quyền) | Topic/mục tiêu; public roadmap; bài chia sẻ/câu hỏi độc lập của teacher/student; answer/comment; nguồn public tùy chọn; không rò dữ liệu lớp | E2E hai vai trò/khách theo D13 + quyền nguồn |
 | F08 | 2–4 / C | Đặt/đổi/không đặt hạn node; ngày giờ/timezone; quá hạn khác chưa đạt và hoàn thành muộn; lịch lớp/chung và khóa/cảnh báo theo D14 | Boundary-time tests + hai lớp độc lập |
 
 ## Kiểm thử xuyên suốt
@@ -19,7 +19,7 @@ Trạng thái: **Chưa chạy**. Đây là checklist cho giai đoạn triển kh
 - [ ] Draft và đáp án chưa được phép không lộ qua API; public roadmap không public member/grade/submission/note.
 - [ ] Nộp/chấm/publish retry không tạo kết quả trùng; lỗi lưu/storage/AI/notification không báo thành công sai.
 - [ ] Video dưới/đúng/trên 2/3; tua/xem lặp/tải lại và gọi API trực tiếp; đủ xem chưa đồng nghĩa hoàn thành node.
-- [ ] Không tính node trang trí/edge; optional không chặn; pending không coi 0/đạt; mẫu số 0 xử lý rõ.
+- [ ] Không tính node trang trí/edge; optional không chặn; assignment nộp chờ chấm hoàn thành theo D01 (29/10), reject thì làm lại; pending không coi điểm 0; mẫu số 0 xử lý rõ.
 - [ ] Không trộn dữ liệu giữa lớp, allocation hoặc phiên bản. Note/highlight bản cũ không tự chuyển nguồn.
 - [ ] Migration giữ ID/liên kết/file/snapshot kết quả, chạy lại an toàn, báo dữ liệu không ánh xạ được; restore được kiểm tra.
 - [ ] Hồi quy đăng nhập, chia sẻ roadmap, editor, import, quiz, assignment, flashcard, storage quota và notification.
@@ -36,4 +36,4 @@ Trạng thái: **Chưa chạy**. Đây là checklist cho giai đoạn triển kh
 
 | Task / case | Commit / môi trường | Người chạy | Kết quả | Bằng chứng / issue |
 | --- | --- | --- | --- | --- |
-| Chưa chạy | — | — | NOT RUN | — |
+| 29/10/2026 | C — lớp/tiến độ/report/cảnh báo | Repo tổng: ACCEPTANCE_C1–C6.md | PASS trong phạm vi report; A/B toàn bộ NOT RUN | C2 browser8/8, C3 5/5, C4 3/3, C5 4/4; xem report riêng và giới hạn clock/provider/baseline |
