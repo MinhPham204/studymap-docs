@@ -1,15 +1,15 @@
 # Phase 1 — Nền phiên bản, lớp và nội dung AI
 
-Trạng thái: Planned. Dự kiến tuần 2–3. Phạm vi F05, nền F03/F04. Phụ thuộc: hợp đồng Phase 0; D02/D07/D09 được chốt đủ cho nhánh tương ứng.
+Trạng thái: Planned. Dự kiến tuần 2–3. Phạm vi F05, nền F03/F04. Phụ thuộc: hợp đồng Phase 0; D02/D07 được chốt đủ cho nhánh tương ứng. D08/D09/D16 đã được chốt cho F05; D17 về thông báo không chặn nền Draft/Publish.
 
 ## A — F05: Draft và Published
 
-- [ ] **P1-A1:** thêm Draft/Version vào module roadmap, giữ ID node/edge; snapshot bất biến; trạng thái Draft/Published/Archived độc lập với scope quyền.
-- [ ] **P1-A2:** tạo API load/save Draft có revision, kiểm tra quyền và payload graph nhất quán. Sử dụng logic/mapper ở `RoadmapService`; không coi nhiều API sửa từng node là giao dịch lưu cả graph đã hoàn tất.
-- [ ] **P1-A3:** thay phụ thuộc ghi Y.Map trong `RoadmapEditor.tsx`, hooks update node/edge, `ContentEdit.tsx` và metadata panel bằng state + API Draft. Hiển thị đang lưu/đã lưu/lỗi; giữ thao tác undo/redo cần thiết.
-- [ ] **P1-A4:** thêm đọc Published, lịch sử phiên bản và thao tác publish theo D09; sửa cache key để phân biệt Draft/version. Chưa tháo writer realtime cũ khỏi môi trường đang phục vụ dữ liệu.
+- [ ] **P1-A1:** duy trì một Draft mutable và một Published hiện hành riêng trong module roadmap, giữ định danh node/edge/resource cần thiết; Published được thay khi Publish, không lưu lịch sử version để chọn/khôi phục.
+- [ ] **P1-A2:** giữ Hocuspocus/Yjs làm writer duy nhất của Draft. Coalesce full snapshots qua Redis vào một Draft hiện hành; lưu `checkpointId/sequence` để roadmap-service chỉ xác nhận sau khi Mongo ghi thành công. Autosave không tạo version; lỗi persistence không được báo đã lưu.
+- [ ] **P1-A3:** giữ editor trên Hocuspocus realtime cho các thao tác Draft; đảm bảo load/save/reconnect, trạng thái đồng bộ, undo/redo và tài nguyên Draft hoạt động. Không thêm REST whole-Draft writer cạnh tranh.
+- [ ] **P1-A4:** thêm Publish thủ công từ checkpoint đã xác nhận; timeout/lỗi thì từ chối. Thay Published hiện hành nguyên tử và cung cấp API đọc Published hiện hành; không có version picker/history trong luồng mới. Allocation theo `roadmapId`; attempt/submission giữ snapshot bất biến riêng. API đọc version và các record `roadmapVersionId` cũ chỉ phục vụ tương thích legacy.
 
-Kết quả: sửa/tải lại Draft được; publish bản đầu; learner không thấy thay đổi nháp. Review: C kiểm tra quyền, B kiểm tra tham chiếu assessment.
+Kết quả: giáo viên cộng tác và tải lại Draft; Publish chỉ chụp checkpoint đã lưu rồi thay Published hiện hành; learner không thấy thay đổi nháp. Mọi allocation của roadmap đọc Published hiện hành sau Publish. Evidence cũ giữ snapshot/kết quả gốc; record version-bound legacy vẫn đọc theo dữ liệu đã lưu. Không yêu cầu đồng nghiệp review theo chỉ đạo của chủ change.
 
 ## B — F03: Sinh bản cần duyệt từ node
 
@@ -30,9 +30,10 @@ Kết quả: teacher tạo lớp, student tham gia, danh sách đúng trạng th
 
 ## Tích hợp và nghiệm thu phase
 
-- [ ] Draft save thất bại không hiển thị đã lưu; revision cũ bị phát hiện và không mất sửa âm thầm.
+- [ ] Draft persistence thất bại không hiển thị checkpoint đã lưu; checkpoint publish không được xác nhận trước Mongo persistence; cập nhật cũ không ghi đè checkpoint mới hơn.
 - [ ] Node/edge/content/style/resource tải lại đúng; import hiện hữu không bị mất dữ liệu.
-- [ ] Published không đổi khi Draft đổi; chưa duyệt AI không xuất hiện cho student.
+- [ ] Published không đổi khi Draft đổi; một autosave không tạo version; Publish V2 chỉ từ checkpoint đã xác nhận; chưa duyệt AI không xuất hiện cho student.
+- [ ] Allocation mới/cũ tham chiếu roadmap và đọc Published hiện hành sau Publish; không có switch/pin trong luồng mới. Progress, quiz attempt và assignment submission giữ snapshot/kết quả gốc; legacy version identity vẫn đọc được.
 - [ ] Teacher khác không quản lý lớp hoặc sửa roadmap chỉ vì có role TEACHER.
 - [ ] API schema version/assessment/class được merge trước khi Phase 2 dùng.
 

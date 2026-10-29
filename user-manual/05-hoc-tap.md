@@ -134,6 +134,8 @@ Giáo viên có thể đính kèm bài tập vào lộ trình để kiểm tra k
 | **Đã nộp** | Bài đã được gửi thành công |
 | **Đã chấm** | Giáo viên đã xem và phản hồi |
 
+Assignment cũng gắn với phiên bản roadmap. Sau khi lớp chuyển version, bạn chỉ có thể tiếp tục submission chưa nộp đã tồn tại từ Version/Learning History. Bài đã nộp/chấm chỉ xem; không tạo submission mới cho phiên bản cũ.
+
 ---
 
 ## Chia Sẻ & Xuất Lộ Trình

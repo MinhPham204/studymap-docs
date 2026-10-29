@@ -115,6 +115,14 @@ Nếu lộ trình ở chế độ **Nhóm**, bạn phải được chủ sở h�
 - Số nút đã **Hoàn thành** / Tổng số nút
 - Phần trăm hoàn thành
 
+## Phiên bản lộ trình và lịch sử học
+
+Màn học chính luôn mở phiên bản đang được giao cho lớp. Khi giáo viên chuyển lớp sang phiên bản mới, tiến độ và kết quả của phiên bản cũ vẫn thuộc phiên bản cũ.
+
+Trong **Version/Learning History**, người học có thể mở snapshot đã học trước đây ở chế độ chỉ đọc. Snapshot cũ không cho đánh dấu tiến độ mới hoặc bắt đầu quiz/bài tập mới. Quiz đang làm hoặc bài tập chưa nộp có thể tiếp tục từ đúng phiên bản nếu hệ thống hiển thị nút tiếp tục.
+
+**Learning History** ở khu vực **Focus sessions** là lịch sử các phiên Pomodoro/tập trung. Đây không phải lịch sử các phiên bản lộ trình. Bản ghi cũ không có version identity sẽ được ghi là chưa xác định, không tự suy đoán phiên bản.
+
 ---
 
 [← Bảng điều khiển](03-bang-dieu-khien.md) | [Tiếp theo: Học tập & Tương tác →](05-hoc-tap.md)

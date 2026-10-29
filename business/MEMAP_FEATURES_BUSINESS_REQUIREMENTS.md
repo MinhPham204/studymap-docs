@@ -8,9 +8,9 @@
 
 Các mục F01–F08 bên dưới giữ nguyên tám nhóm chức năng và các khả năng được nêu trong DOCX. Phần bổ sung chỉ giải thích người sử dụng, luồng thao tác và kết quả mong muốn. Đây là yêu cầu hướng tới, không phải xác nhận mọi chức năng đã có trong repo.
 
-Các ý do người viết đề xuất thêm được đặt riêng ở mục 12, **không thuộc phạm vi bắt buộc**. Những chi tiết DOCX chưa xác định được ghi ở mục 11 để Astra nhận biết, không tự áp dụng mặc định.
+Các ý do người viết đề xuất thêm được đặt riêng ở mục 12, **không thuộc phạm vi bắt buộc**. Những chi tiết DOCX chưa xác định được ghi ở mục 11 để Astra nhận biết, không tự áp dụng mặc định. Riêng F05 đã được chủ dự án chốt mô hình mới ngày 28/10/2026: một Draft/một Published hiện hành, không triển khai history/compare/restore full graph trong luồng mới; quyết định này điều chỉnh các câu F05 tương ứng trong nguồn DOCX.
 
-Astra có thể đề xuất thứ tự triển khai dựa trên hiện trạng, nhưng cần phân biệt rõ chức năng trong DOCX với đề xuất thêm. Các mục đã có trong DOCX như highlight, nhóm học tập, so sánh/khôi phục phiên bản và so sánh báo cáo giữa các lớp vẫn thuộc phạm vi đề xuất gốc; không chuyển chúng thành tùy chọn chỉ vì khó triển khai hơn.
+Astra có thể đề xuất thứ tự triển khai dựa trên hiện trạng, nhưng cần phân biệt rõ chức năng trong DOCX với đề xuất thêm. Các mục đã có trong DOCX như highlight, nhóm học tập và so sánh báo cáo giữa các lớp vẫn thuộc phạm vi đề xuất gốc; không chuyển chúng thành tùy chọn chỉ vì khó triển khai hơn. Phần so sánh/khôi phục full version của F05 được điều chỉnh theo quyết định ở trên.
 
 ## 2. Vai trò và các khái niệm dùng chung
 
@@ -187,41 +187,46 @@ Roadmap public được đưa vào Community để cộng đồng xem và trao �
 
 ### 7.1. Mục tiêu
 
-Giáo viên sửa roadmap mà không làm thay đổi đột ngột nội dung học sinh đang học. Chức năng này thay thế định hướng chỉnh sửa cộng tác realtime trong đề xuất của chủ dự án.
+Giáo viên có thể cộng tác chỉnh sửa một Draft độc lập, đồng thời giữ nguyên Published hiện hành cho tới khi chủ động Publish. Mỗi roadmap có một Draft và một Published hiện hành; Publish thay nội dung Published, không tạo version history để chọn/chuyển/khôi phục. Allocation trỏ tới roadmap, còn bài làm đã tạo giữ snapshot nội dung và kết quả của chính nó.
 
 ### 7.2. Chức năng theo DOCX
 
 - Phân biệt Draft, Published và Archived.
-- Tạo phiên bản mới khi chỉnh sửa roadmap đã xuất bản.
-- Lưu lịch sử thay đổi node, edge và nội dung bài học.
-- So sánh hai phiên bản roadmap.
-- Khôi phục nội dung về phiên bản trước.
-- Cho giáo viên chọn thời điểm xuất bản phiên bản mới.
+- Cho phép giáo viên cộng tác realtime trên Draft; tự lưu cập nhật vào Draft hiện hành, không ghi vào nội dung Published learner đang đọc.
+- Publish Draft để thay Published hiện hành khi roadmap đã được công bố.
+- Chỉ thay Published hiện hành khi giáo viên chủ động chọn Publish và hệ thống xác nhận checkpoint Draft đã được lưu bền vững.
+- Lưu diff/event gọn của thay đổi để thông báo và audit; không lưu full graph history để chọn hoặc khôi phục.
+- Áp dụng Publish ngay sau thao tác chủ động của giáo viên và khi checkpoint đã lưu; hẹn giờ tự động không thuộc phạm vi đã chốt.
 - Thông báo khi roadmap được cập nhật.
-- Quy định học sinh tiếp tục học phiên bản cũ hay chuyển sang phiên bản mới.
+- Sau Publish, allocation cùng roadmap đọc Published hiện hành; bài làm đã tạo giữ snapshot và kết quả cũ.
 
 ### 7.3. Luồng sử dụng
 
-1. Giáo viên tạo hoặc mở bản Draft để chỉnh sửa.
-2. Lưu và xem trước nội dung.
-3. Chọn xuất bản; hệ thống ghi nhận phiên bản Published và thời điểm tương ứng.
-4. Khi cần sửa nội dung đã xuất bản, giáo viên làm trên bản chỉnh sửa và tạo phiên bản mới khi xuất bản tiếp.
-5. Giáo viên xem lịch sử, so sánh hoặc chọn nội dung phiên bản cũ để khôi phục khi cần.
-6. Khi có bản mới, hệ thống thông báo và áp dụng cách giữ/chuyển phiên bản học theo quy tắc đã được xác định.
+1. Giáo viên tạo hoặc mở Draft; các giáo viên có quyền cùng chỉnh sửa realtime qua Hocuspocus/Yjs.
+2. Hệ thống tự lưu snapshot theo nhịp coalescing vào Draft hiện hành. Snapshot autosave cập nhật cùng Draft, không tạo version lịch sử.
+3. Giáo viên xem trước và chọn Publish. Hệ thống chốt một checkpoint; chỉ khi roadmap-service xác nhận checkpoint đã được ghi bền vững vào Draft thì mới thay Published hiện hành nguyên tử từ đúng checkpoint đó.
+4. Nếu checkpoint không được xác nhận trong thời hạn chờ, Publish thất bại rõ ràng và không xuất bản một snapshot cũ hơn. Có thể tiếp tục chỉnh sửa Draft; lần Publish sau dùng checkpoint mới.
+5. Draft vẫn độc lập với Published. Chỉnh sửa Draft tiếp theo không làm thay đổi Published cho tới lần Publish tiếp theo.
+6. Allocation tham chiếu `roadmapId`; tất cả lớp được giao roadmap dùng Published hiện hành sau khi Publish thành công. Nội dung riêng lớp lưu thành placement/override gắn allocation.
+7. Attempt/submission lưu snapshot nội dung, allocation/roadmap identity và kết quả bất biến. Publish/patch không sửa bài cũ; chính sách redo là thao tác riêng, tường minh.
+8. Hệ thống gửi thông báo in-app cho học sinh hiện còn thuộc allocation bị tác động; diff chỉ nêu thay đổi có bằng chứng, không tiết lộ đáp án hoặc dữ liệu lớp khác.
 
 ### 7.4. Làm rõ nghiệp vụ
 
 - **Draft:** nội dung đang chuẩn bị/chỉnh sửa, chưa phải bản chính thức đang giao cho học sinh.
+- Draft là bản làm việc mutable hiện hành. Hocuspocus/Yjs là writer duy nhất cho nội dung Draft; không cho REST whole-Draft save ghi cạnh tranh cùng graph.
+- Autosave coalesce snapshot và cập nhật Draft hiện hành, không sinh version. Redis là hàng đợi truyền snapshot/checkpoint; checkpoint chỉ được xác nhận sau khi roadmap-service ghi Mongo thành công. Event đã lưu có thể được dọn theo retention; event pending phải được giữ để xử lý lại.
 - **Published:** nội dung đã được giáo viên xuất bản để sử dụng trong học tập.
-- **Archived:** phiên bản được lưu lại, không còn là bản đang được ưu tiên sử dụng; lịch sử cần được giữ để tra cứu.
+- Mỗi lần Publish thành công thay Published hiện hành từ checkpoint đã xác nhận. Retry cùng request/checkpoint phải idempotent; chỉ giữ publish event/diff cần cho audit và thông báo, không giữ full graph lịch sử.
+- **Archived:** roadmap không còn được giao mới; không hàm ý lưu full Published history.
 - Sửa bản nháp không được lập tức làm thay đổi bản học sinh đang sử dụng.
-- So sánh phiên bản cần giúp nhận biết phần node, edge hoặc nội dung đã thay đổi; không mặc định yêu cầu công cụ so sánh tới từng thao tác gõ phím.
-- Khôi phục cần lấy lại nội dung mong muốn và giữ được lịch sử để giải thích các thay đổi.
-- Cần biết học sinh/lớp đang sử dụng phiên bản nào. Không âm thầm thay nội dung đã làm bài rồi làm sai lệch điểm/kết quả cũ.
-- “Chọn thời điểm xuất bản” là yêu cầu gốc. Cách thực hiện bằng xuất bản chủ động hay hẹn giờ tự động cần xác nhận, không tự thêm cả hai cơ chế.
-- Không tiếp tục phát triển cộng tác chỉnh sửa realtime trong phạm vi này. Việc chỉnh sửa và lưu roadmap thông thường vẫn phải hoạt động.
+- Diff của một lần Publish dùng cho thông báo/audit cần nhận biết phần node, edge hoặc nội dung đã thay đổi; không phải công cụ xem lại/chọn snapshot cũ.
+- Allocation mới và cũ tham chiếu roadmap, không pin/switch Published version trong luồng mới. `roadmapVersionId` ở legacy records được giữ nguyên để đọc; không suy đoán hay tái gán.
+- Evidence giữ snapshot/kết quả của lần làm. Thay Published không sửa lịch sử attempt/submission; không tự chuyển trạng thái hoàn thành.
+- Publish là thao tác chủ động, áp dụng sau khi checkpoint được ghi bền vững; không có lịch Publish tự động trong phạm vi đã chốt.
+- Nếu Redis hoặc Mongo chưa xác nhận checkpoint, editor không báo checkpoint đã lưu và hệ thống không được Publish nội dung cũ như thể đó là nội dung mới nhất.
 
-**Kết quả mong muốn:** giáo viên quản lý được bản đang sửa và bản đã công bố; học sinh không bị thay nội dung học đột ngột.
+**Kết quả mong muốn:** giáo viên quản lý được Draft độc lập và Published hiện hành; học sinh thấy bản mới sau Publish cùng thông báo rõ thay đổi, còn bài đã làm vẫn nguyên vẹn.
 
 ## 8. F06 Dashboard phân tích và cảnh báo tiến độ
 
@@ -357,7 +362,7 @@ Các câu hỏi dưới đây dùng để hoàn thiện cách thực hiện yêu
 | Video và quiz | Hỗ trợ nguồn video nào, ghi nhận đủ 2/3 bằng cách nào? |
 | Tài nguyên và highlight | Xác nhận hoàn thành tài liệu theo cách nào? Highlight ở nội dung nào/định dạng nào? |
 | Tham gia lớp | Các cách mời/mã/liên kết được hỗ trợ ở lần triển khai đầu? Có cần giáo viên duyệt không? |
-| Phiên bản | Ai quyết định giữ/chuyển phiên bản, xử lý tiến độ đang có thế nào? “Chọn thời điểm xuất bản” có bao gồm hẹn giờ tự động không? |
+| Thông báo version | Ai nhận thông báo Publish, và gửi vào thời điểm/kênh nào? |
 | Dashboard | Cách tính điểm tổng hợp khi làm nhiều lần, tiến độ trung bình, bỏ dở, không hoạt động và thời gian học? |
 | Cảnh báo | Nhắc trong ứng dụng hay kênh khác; gửi khi nào và cho ai? |
 | Community | Ai tạo/quản lý chủ đề, quyền đọc công khai và cách quản lý bài viết? |
@@ -378,7 +383,7 @@ Các ý dưới đây **không phải phần bổ sung bắt buộc cho tám nh�
 | Báo cáo vi phạm, quy trình kiểm duyệt chi tiết | Hỗ trợ quản lý Community khi mở rộng sử dụng |
 | Quy trình duyệt thành viên bằng mã lớp, vai trò đồng giảng viên chi tiết | Phục vụ lớp đông hoặc nhiều người quản lý |
 | Cơ chế nộp bài và tính điểm chung cho nhóm | Phục vụ hoạt động học nhóm ngoài việc phân nhóm đã có trong DOCX |
-| Tự động kế thừa kết quả khi chuyển phiên bản hoặc học cùng nội dung ở lớp khác | Giảm làm lại khi đã chốt được quy tắc công nhận kết quả |
+| Công cụ đề xuất kế thừa kết quả khi chuyển phiên bản hoặc học cùng nội dung ở lớp khác | Chỉ xem xét như tính năng tương lai cần thay đổi D08 và có xác nhận riêng; quy tắc hiện tại không tự chuyển progress/result giữa version |
 | Lịch nhắc cụ thể như trước hạn 24 giờ hoặc sau 7 ngày không hoạt động | Chỉ là lựa chọn cấu hình có thể xem xét; không phải mặc định đã chốt |
 | Thống kê nâng cao theo lượt làm đầu/cuối/cao nhất hoặc dự báo nguy cơ bỏ học | Mở rộng phân tích ngoài các chỉ số cơ bản đã yêu cầu |
 
