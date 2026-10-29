@@ -126,6 +126,7 @@ Base: `/api/v1/quizzes` (also `/learning/api/v1/quizzes`)
 | Method | Path | Description |
 |---|---|---|
 | POST | `/api/v1/quizzes` | Create a quiz (teacher) |
+| POST | `/api/v1/quizzes/{quizId}/duplicate` | Copy an owned quiz into a new unplaced draft with new quiz/question/option IDs |
 | PUT | `/api/v1/quizzes/{quizId}/visibility` | Toggle quiz visibility |
 | DELETE | `/api/v1/quizzes/{quizId}` | Delete a quiz |
 | GET | `/api/v1/quizzes/{quizId}` | Get quiz details |
@@ -137,7 +138,8 @@ Base: `/api/v1/quizzes` (also `/learning/api/v1/quizzes`)
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/v1/quizzes/available` | Get quizzes available to the student |
+| GET | `/api/v1/quizzes/available` | Get quizzes available to the student; class allocations pass `roadmapId` and `allocationId` |
+| GET | `/api/v1/quizzes/by-node/{nodeId}` | Get visible quizzes for a node; class allocations pass `roadmapId`, `allocationId` and optionally `roadmapVersionId` |
 
 ### Questions — `QuestionController`
 
@@ -159,6 +161,7 @@ Base: `/api/v1/quizzes/{quizId}/questions`
 | PUT | `/api/v1/attempts/{attemptId}/submit` | Submit attempt |
 | GET | `/api/v1/attempts/{attemptId}` | Get attempt by ID |
 | GET | `/api/v1/quizzes/{quizId}/attempts` | List all attempts for a quiz (paginated) |
+| GET | `/api/v1/quizzes/{quizId}/results` | Get submitted attempts with answer details for analytics |
 | GET | `/api/v1/quizzes/{quizId}/statistics` | Quiz statistics |
 
 ### Quiz Attempts (Student view) — `StudentQuizAttemptController`
@@ -178,12 +181,21 @@ Base: `/api/v1/quizzes/{quizId}/questions`
 | Method | Path | Description |
 |---|---|---|
 | POST | `/api/roadmap/{roadmapId}/assignments` | Create assignment on a roadmap |
+| POST | `/api/assignment/{id}/duplicate` | Copy owned assignment content into a new unassigned draft with no due dates |
 | PUT | `/api/assignment/{id}` | Update assignment |
 | PATCH | `/api/assignment/{id}/file-url` | Set file URL for assignment |
 | DELETE | `/api/assignment/{id}` | Delete assignment |
 | GET | `/api/assignment/my-assignments` | List assignments created by teacher (paginated) |
 | GET | `/api/assignment/{id}/submissions` | List submissions for an assignment (paginated) |
 | PATCH | `/api/assignment/{id}/submissions/{subId}/grade` | Grade a submission |
+
+### Flashcards (Teacher)
+
+Base: `/api/v1/flashcard-sets`
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/v1/flashcard-sets/{setId}/duplicate` | Copy an owned set into a new unplaced draft with new card IDs |
 
 ### Assignments (Student) — `StudentAssignmentController`
 
@@ -231,3 +243,18 @@ Errors use non-1000 codes. See `docs/ERROR_CODES.md`.
 
 - Roadmap queries are cached with a **Caffeine + Redis** dual-layer cache.
 - Eviction happens on write operations (create/update/delete roadmap).
+
+## Current Published roadmap contract
+
+New learning flows use one mutable Draft and one current Published snapshot per roadmap. These endpoints use `publishEventId` for the latest change event; they do not expose a selectable Published version.
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/roadmap/{roadmapId}/publish` | Checkpoint the saved Draft and atomically replace current Published content; body includes `publishRequestId` for idempotent retry |
+| GET | `/api/roadmap/{roadmapId}/published` | Read current Published content |
+
+Publish fails with a conflict when the Draft's Published baseline is stale. Legacy `/versions/**` routes and `roadmapVersionId` fields remain read-compatible only; do not use them to pin or switch new allocations. Allocation readers use `roadmapId`; attempts/submissions preserve their content/result snapshot across Publish.
+
+### Class roadmap allocations
+
+`POST /api/classes/{classId}/allocations` assigns a roadmap by `roadmapId`. A new allocation has no `roadmapVersionId`; `GET /api/classes/{classId}/allocations/{allocationId}/published` checks class membership and returns the roadmap's current Published content. Publishing a later update changes what every allocation for that roadmap reads. Legacy version-history and historical read endpoints remain available only for existing evidence.
