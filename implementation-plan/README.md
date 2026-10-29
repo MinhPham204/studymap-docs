@@ -21,14 +21,14 @@ Ngày lập: 17/10/2026. Trạng thái: **Đề xuất chờ duyệt; chưa tri�
 | [Phase 2](PHASE-02-CONTENT-CLASSROOM.md) | Tài nguyên, knowledge check, giao học, nhóm, deadline |
 | [Phase 3](PHASE-03-LEARNING-PROGRESS.md) | My Learning, video, hoàn thành node và tiến độ |
 | [Phase 4](PHASE-04-REPORTS-COMMUNITY.md) | Dashboard, so sánh, export, cảnh báo và Community |
-| [Phase 5](PHASE-05-MIGRATION-ACCEPTANCE.md) | Migration, tháo realtime, hồi quy và nghiệm thu |
+| [Phase 5](PHASE-05-MIGRATION-ACCEPTANCE.md) | Migration dữ liệu cũ, retire legacy writer, hồi quy và nghiệm thu |
 | [Ma trận nghiệm thu](ACCEPTANCE.md) | Truy vết F01–F08, quyền và dữ liệu |
 
 ## Phân công
 
 | Thành viên | Trách nhiệm chính | Hỗ trợ để cân bằng tải |
 | --- | --- | --- |
-| A | F05 phiên bản/editor; F01 tài nguyên/storage; chuyển dữ liệu realtime | F06 dữ kiện video, export và so sánh báo cáo |
+| A | F05 phiên bản/editor realtime Draft; F01 tài nguyên/storage; migrate và retire legacy snapshot writer | F06 dữ kiện video, export và so sánh báo cáo |
 | B | F03 AI/quiz/flashcard/assignment; F02 học cá nhân | F06 kết quả học, công thức thống nhất và phân tích câu hỏi |
 | C | F04 lớp/nhóm; F08 deadline; F07 Community | Chủ trì dashboard/cảnh báo F06; A/B đảm nhiệm các phần báo cáo riêng |
 
@@ -45,7 +45,7 @@ Không dồn toàn bộ F06 cho C. A sở hữu hợp đồng version/resource; 
 | 2 | Tuần 4–5 | Resource, compare/restore | Review/approve/publish, giao bài | Group/allocation/deadline | Giao bài học có tài nguyên và kiểm tra cho lớp |
 | 3 | Tuần 6–7 | Resource state/video | My Learning và kết quả | Completion/progress | Học, ôn, làm bài và tiến độ đúng căn cứ |
 | 4 | Tuần 8–9 | Export/so sánh | Chỉ số điểm/câu hỏi | Community/dashboard/alert | Báo cáo đầy đủ và trao đổi theo chủ đề |
-| 5 | Tuần 10; dự phòng 11–12 | Migration/cutover | E2E learning | E2E lớp/report/community | Nghiệm thu F01–F08 và dữ liệu cũ |
+| 5 | Tuần 10; dự phòng 11–12 | Migration/cutover legacy, giữ Hocuspocus Draft | E2E learning | E2E lớp/report/community | Nghiệm thu F01–F08 và dữ liệu cũ |
 
 Thời gian của nhánh hẹn giờ xuất bản, highlight nhiều định dạng, Short Answer chấm tay được đánh giá lại khi quyết định tương ứng được chốt. Không tự loại tính năng gốc để giữ lịch.
 

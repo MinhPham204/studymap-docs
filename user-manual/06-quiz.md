@@ -121,6 +121,8 @@ Bạn có thể xem lại tất cả lần làm bài trước:
 3. Nhấn vào tên quiz → danh sách các lần làm bài của bạn
 4. Nhấn vào một lần để xem lại kết quả chi tiết
 
+Mỗi lần làm bài gắn với phiên bản roadmap đã bắt đầu. Nếu lớp được chuyển sang phiên bản mới khi bạn đang làm quiz, hãy mở **Version/Learning History** của roadmap cũ và chọn **Continue saved attempt** để tiếp tục attempt đang làm. Snapshot lịch sử không cho bắt đầu quiz mới. Kết quả đã nộp vẫn thuộc phiên bản ban đầu.
+
 ---
 
 ## Câu Hỏi Thường Gặp
