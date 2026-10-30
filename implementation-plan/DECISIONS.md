@@ -2,6 +2,10 @@
 
 Trạng thái được ghi theo từng quyết định bên dưới. Các quyết định **OPEN** chưa được chủ dự án xác nhận; quyết định **CONFIRMED** được chốt với chủ dự án ngày 24/10/2026.
 
+**Cập nhật 30/10/2026 — người dùng xác nhận:** cho phép tự đánh dấu hoàn thành từng node và bỏ đánh dấu trong outline hoặc bảng nội dung node. Thay đổi này áp dụng cho trạng thái tracking cá nhân; không tự tạo điểm quiz, bài nộp hoặc dữ kiện đã đọc/xem. Các điều kiện đánh giá hoạt động và tiến độ học theo bằng chứng vẫn được tính riêng. Không khôi phục thao tác hoàn thành hàng loạt; lịch sử lớp chỉ đọc không bị ghi lại.
+
+Trong roadmap được giao của lớp, học sinh cũng có các thao tác node này. Tracking cá nhân được tách theo user/allocation/Published identity hiện hành của lần giao; không dùng tracking toàn cục của roadmap để ghi đè dữ liệu lớp. Quiz ở node dùng API học của đúng lần giao. Không cho ghi tracking vào bản cũ hoặc node ngoài bản được giao.
+
 | ID | Câu hỏi cần chốt | Phương án tạm để lập kế hoạch | Ảnh hưởng / chốt trước |
 | --- | --- | --- | --- |
 | D01 | **CONFIRMED 29/10/2026 — người dùng** | Node hoàn thành khi đạt hết hoạt động bắt buộc. Quiz đạt >= 50%. Assignment hoàn thành khi nộp, vẫn hiển thị chờ chấm; giáo viên reject thì phải làm lại. | C3/F06; thay các mô tả phase cũ yêu cầu chấm đạt mới hoàn thành assignment |
