@@ -1,14 +1,14 @@
 # Nghiệp vụ các chức năng đề xuất cho MeMap
 
 - Nguồn: `RecommendFeatures.docx` do chủ dự án cung cấp.
-- Ngày cập nhật: 17/10/2026.
+- Ngày cập nhật: 30/10/2026.
 - Mục đích: diễn giải các chức năng trong DOCX để Astra phân tích hiện trạng và lập Plan triển khai.
 
 ## 1. Cách hiểu phạm vi
 
 Các mục F01–F08 bên dưới giữ nguyên tám nhóm chức năng và các khả năng được nêu trong DOCX. Phần bổ sung chỉ giải thích người sử dụng, luồng thao tác và kết quả mong muốn. Đây là yêu cầu hướng tới, không phải xác nhận mọi chức năng đã có trong repo.
 
-Các ý do người viết đề xuất thêm được đặt riêng ở mục 12, **không thuộc phạm vi bắt buộc**. Những chi tiết DOCX chưa xác định được ghi ở mục 11 để Astra nhận biết, không tự áp dụng mặc định. Riêng F05 đã được chủ dự án chốt mô hình mới ngày 28/10/2026: một Draft/một Published hiện hành, không triển khai history/compare/restore full graph trong luồng mới; quyết định này điều chỉnh các câu F05 tương ứng trong nguồn DOCX.
+Các ý do người viết đề xuất thêm được đặt riêng ở mục 12, **không thuộc phạm vi bắt buộc**. Những chi tiết DOCX chưa xác định được ghi ở mục 11 để Astra nhận biết, không tự áp dụng mặc định. Riêng F05 đã được chủ dự án chốt mô hình mới ngày 28/10/2026: một Draft/một Published hiện hành, không triển khai history/compare/restore full graph trong luồng mới; quyết định này cũng điều chỉnh cách đối chiếu kết quả F06 thay cho so sánh full roadmap version.
 
 Astra có thể đề xuất thứ tự triển khai dựa trên hiện trạng, nhưng cần phân biệt rõ chức năng trong DOCX với đề xuất thêm. Các mục đã có trong DOCX như highlight, nhóm học tập và so sánh báo cáo giữa các lớp vẫn thuộc phạm vi đề xuất gốc; không chuyển chúng thành tùy chọn chỉ vì khó triển khai hơn. Phần so sánh/khôi phục full version của F05 được điều chỉnh theo quyết định ở trên.
 
@@ -28,7 +28,9 @@ Role giáo viên không tự cấp quyền chỉnh sửa roadmap của người 
 - **Roadmap:** lộ trình gồm các node học tập và đường kết nối.
 - **Node học tập:** đơn vị bài học/chủ đề; có thể chứa nội dung, tài nguyên và câu hỏi/bài tập liên quan. Node trang trí, nhãn và đường kết nối không phải bài học để tính tiến độ.
 - **Lớp học:** nơi giáo viên tổ chức một nhóm học sinh và giao một hoặc nhiều roadmap.
-- **Phiên bản roadmap:** nội dung roadmap tại một lần xuất bản, để biết học sinh đang học bản nào.
+- **Draft/Published hiện hành:** mỗi roadmap có một Draft độc lập và một Published đang được giao học; Publish thay Published hiện hành. Không có danh sách full Published version để lớp chọn/chuyển.
+- **Roadmap nhân bản:** roadmap mới có tên và ID riêng, được tạo từ Published hiện hành hoặc Draft đã lưu của roadmap nguồn; quản lý và giao cho lớp độc lập với roadmap nguồn.
+- **Nội dung dùng lại và placement:** Quiz/Assignment/Flashcard được lưu trong thư viện; placement gắn một asset vào roadmap/node dùng chung hoặc vào allocation riêng của lớp.
 - **Chủ đề Community:** mục tiêu hoặc định hướng học tập, chẳng hạn “Trở thành Backend Engineer”; có nhiều roadmap và bài trao đổi liên quan.
 
 ## 3. F01 Quản lý tài nguyên học tập theo từng node
@@ -62,7 +64,7 @@ Từ một node, người học biết cần học tài liệu nào và có th�
 - “Đã mở” không đồng nghĩa với “đã hoàn thành”. Cách xác định hoàn thành cần phù hợp với loại tài nguyên và yêu cầu học của node.
 - Nếu định dạng không hỗ trợ xem trước, cần thông báo rõ và cho tải xuống khi được phép.
 - Người không có quyền xem nội dung riêng tư của roadmap không được truy cập tài nguyên riêng tư đó.
-- Thêm hoặc thay tài nguyên trên nội dung đang chỉnh sửa phải phù hợp với cơ chế phiên bản ở F05, tránh thay đổi đột ngột tài liệu học sinh đang dùng.
+- Thêm hoặc thay tài nguyên trong Draft không đổi Published đang học; thay trực tiếp nội dung Published phải có phạm vi và thông báo rõ theo F05.
 
 **Kết quả mong muốn:** giáo viên tổ chức được tài nguyên theo node; người học truy cập được tài nguyên phù hợp và nhận biết việc cần học, đã mở, đã hoàn thành.
 
@@ -180,6 +182,9 @@ Roadmap public được đưa vào Community để cộng đồng xem và trao �
 - Nhóm là cách tổ chức học sinh trong một lớp để theo dõi và trao đổi/giao nội dung phù hợp. DOCX chưa yêu cầu cơ chế một bài nộp hoặc một điểm chung cho cả nhóm.
 - Các hình thức tham gia lớp phải thể hiện rõ ai đã tham gia và ai chưa tham gia. Có cần giáo viên duyệt yêu cầu tham gia hay không cần chốt, không mặc định thêm bước duyệt.
 - Công khai roadmap không đồng nghĩa công khai danh sách lớp, bài nộp hoặc điểm học sinh.
+- Quiz, Assignment và Flashcard gắn riêng lớp luôn thuộc một node của Published hiện hành thông qua allocation; thao tác này không sửa Draft hoặc Published dùng chung. Giáo viên chọn node và nhìn rõ allocation/lớp trước khi xác nhận.
+- Khi roadmap được Publish lại, placement riêng lớp được đối chiếu với node hiện hành. Placement ở node không còn tồn tại cần được giáo viên xử lý rõ; không tự chuyển sang node khác hoặc làm mất bài làm cũ.
+- Khi thay Quiz/Assignment đã giao, giáo viên chọn rõ allocation và học sinh cần làm lại rồi xác nhận riêng. Học sinh được thông báo nội dung đã thay và trạng thái cần làm lại; giáo viên và học sinh vẫn xem được lượt làm/nộp cũ trong đúng lớp.
 
 **Kết quả mong muốn:** giáo viên có không gian quản lý lớp/nhóm, giao nội dung và theo dõi đúng học sinh của lớp.
 
@@ -223,8 +228,14 @@ Giáo viên có thể cộng tác chỉnh sửa một Draft độc lập, đồn
 - Diff của một lần Publish dùng cho thông báo/audit cần nhận biết phần node, edge hoặc nội dung đã thay đổi; không phải công cụ xem lại/chọn snapshot cũ.
 - Allocation mới và cũ tham chiếu roadmap, không pin/switch Published version trong luồng mới. `roadmapVersionId` ở legacy records được giữ nguyên để đọc; không suy đoán hay tái gán.
 - Evidence giữ snapshot/kết quả của lần làm. Thay Published không sửa lịch sử attempt/submission; không tự chuyển trạng thái hoàn thành.
+- Nếu giáo viên yêu cầu làm lại sau khi thay Quiz/Assignment, hệ thống ghi một yêu cầu riêng theo học sinh, allocation và hoạt động. Lượt làm/nộp mới gắn với nội dung mới; lượt cũ, điểm và nội dung snapshot cũ vẫn xem được. Quy tắc chọn lượt để tính điểm hoặc hoàn thành node tiếp tục chờ quyết định nghiệp vụ, không tự suy ra từ yêu cầu làm lại.
 - Publish là thao tác chủ động, áp dụng sau khi checkpoint được ghi bền vững; không có lịch Publish tự động trong phạm vi đã chốt.
 - Nếu Redis hoặc Mongo chưa xác nhận checkpoint, editor không báo checkpoint đã lưu và hệ thống không được Publish nội dung cũ như thể đó là nội dung mới nhất.
+- Giáo viên có thể nhân bản Published hiện hành hoặc Draft đã lưu thành roadmap mới có tên/ID riêng. Roadmap nguồn, các allocation và bằng chứng học của nó không đổi.
+- Thư viện là danh mục asset giáo viên chủ động chọn lưu để tái sử dụng; asset tạo trực tiếp ở Content Library được liệt kê ngay và chưa gắn vào node cho tới khi giáo viên chọn đích. Asset tạo thủ công tại nơi gắn mặc định chưa liệt kê: hệ thống ghi nhận attachment/placement trước rồi hỏi có lưu vào thư viện không; từ chối hoặc đóng hộp thoại vẫn giữ asset tại nơi gắn, và giáo viên có thể thêm vào thư viện từ node/class placement sau. Asset cũ thiếu cờ danh mục tiếp tục được tìm thấy. Bỏ asset khỏi thư viện chỉ đổi khả năng tìm để gắn mới, không xóa attachment, placement hoặc evidence. Sửa bài đang dùng bằng cách tạo bản sao có ID mới; giáo viên chọn rõ placement trong Draft, Published hiện hành hoặc allocation riêng lớp cần thay. Bản cũ và bài làm đã có vẫn giữ nguyên.
+- Quiz, Assignment và Flashcard trong roadmap dùng chung đều gắn với node của Draft/Published. Class placement cũng gắn với node của Published và chỉ tác động allocation đã chọn. Quiz có thể được đánh dấu bắt buộc để xét điều kiện đi tiếp; Assignment không chặn đi tiếp nhưng chưa nộp làm hoạt động/node/roadmap chưa đầy đủ; Flashcard là tài liệu hỗ trợ tùy chọn và không tính vào tiến độ. C3 quyết định ngưỡng Quiz và công thức tiến độ; change placement không tự áp ngưỡng hoặc tự đặt công thức.
+- Assignment hỗ trợ nộp văn bản hoặc tải tệp. Tệp chấp nhận PDF, DOC/DOCX, XLS/XLSX, tệp mã nguồn dạng văn bản và gói dự án nén theo allowlist của server; tối đa 10 MiB mỗi tệp. Tệp không được thực thi. Người nộp và giáo viên phụ trách allocation được đọc/tải bằng chứng theo quyền; học sinh khác/lớp khác không được truy cập.
+- Sau khi Publish hoặc thay placement Published/riêng lớp thành công, hệ thống thông báo trong ứng dụng cho học sinh còn thuộc allocation bị tác động. Nội dung thay đổi chỉ nêu phần có bằng chứng và không lộ đáp án hoặc dữ liệu lớp khác.
 
 **Kết quả mong muốn:** giáo viên quản lý được Draft độc lập và Published hiện hành; học sinh thấy bản mới sau Publish cùng thông báo rõ thay đổi, còn bài đã làm vẫn nguyên vẹn.
 
@@ -244,7 +255,7 @@ Học sinh hiểu tình hình học của mình; giáo viên đánh giá tiến 
 - Node có tỷ lệ bỏ dở cao.
 - Câu hỏi có tỷ lệ trả lời sai cao.
 - Học sinh không hoạt động trong một khoảng thời gian.
-- So sánh kết quả giữa các lớp hoặc các phiên bản roadmap.
+- So sánh kết quả giữa các lớp; đối chiếu các roadmap nhân bản hoặc giai đoạn trước/sau cập nhật khi có bằng chứng phù hợp.
 - Xuất báo cáo CSV hoặc Excel.
 - Gửi cảnh báo khi học sinh chậm tiến độ.
 
@@ -257,10 +268,10 @@ Học sinh hiểu tình hình học của mình; giáo viên đánh giá tiến 
 
 ### 8.4. Luồng của giáo viên
 
-1. Chọn lớp hoặc roadmap/phiên bản trong phạm vi có quyền theo dõi.
+1. Chọn lớp, allocation hoặc roadmap trong phạm vi có quyền theo dõi.
 2. Xem tiến độ chung và kết quả từng học sinh.
 3. Xác định node khó, câu hỏi sai nhiều, người ít hoạt động hoặc chậm tiến độ.
-4. So sánh các lớp/phiên bản khi cần và xuất báo cáo.
+4. So sánh các lớp hoặc phạm vi nội dung/thời gian có bằng chứng khi cần và xuất báo cáo.
 5. Theo dõi/gửi cảnh báo để học sinh biết cần thực hiện việc gì.
 
 ### 8.5. Làm rõ nghiệp vụ
@@ -274,7 +285,7 @@ Học sinh hiểu tình hình học của mình; giáo viên đánh giá tiến 
 - Tiến độ trung bình lớp cần có cách tính nhất quán, thể hiện tập học sinh và phạm vi được tính.
 - “Bỏ dở” và “không hoạt động” cần định nghĩa trước khi hiển thị cảnh báo; không tự ấn định số ngày hoặc ngưỡng chưa được chủ dự án chọn.
 - Thời gian học là số liệu hoạt động được ghi nhận, không phải bằng chứng chắc chắn người học hiểu bài. Cách đo và giới hạn của số liệu cần thể hiện rõ.
-- So sánh lớp/phiên bản phải biết đang so sánh nội dung và kết quả nào; không trộn dữ liệu khiến báo cáo gây hiểu nhầm.
+- Khi so sánh phải ghi rõ lớp, roadmap, thời gian và nội dung bài làm; dùng snapshot/evidence cũ và publish event/diff đã lưu để giải thích thay đổi, không giả định có full Published graph cũ.
 - Cảnh báo phải chỉ rõ việc còn thiếu hoặc mốc bị trễ. Kênh và thời điểm gửi chưa được DOCX chốt; không mặc định thêm email hoặc lịch nhắc cụ thể.
 
 **Kết quả mong muốn:** cả học sinh và giáo viên có số liệu dễ hiểu, đúng phạm vi và đủ để biết bước học/hỗ trợ tiếp theo.
@@ -362,13 +373,14 @@ Các câu hỏi dưới đây dùng để hoàn thiện cách thực hiện yêu
 | Video và quiz | Hỗ trợ nguồn video nào, ghi nhận đủ 2/3 bằng cách nào? |
 | Tài nguyên và highlight | Xác nhận hoàn thành tài liệu theo cách nào? Highlight ở nội dung nào/định dạng nào? |
 | Tham gia lớp | Các cách mời/mã/liên kết được hỗ trợ ở lần triển khai đầu? Có cần giáo viên duyệt không? |
-| Thông báo version | Ai nhận thông báo Publish, và gửi vào thời điểm/kênh nào? |
 | Dashboard | Cách tính điểm tổng hợp khi làm nhiều lần, tiến độ trung bình, bỏ dở, không hoạt động và thời gian học? |
 | Cảnh báo | Nhắc trong ứng dụng hay kênh khác; gửi khi nào và cho ai? |
 | Community | Ai tạo/quản lý chủ đề, quyền đọc công khai và cách quản lý bài viết? |
 | Deadline | Dùng lịch riêng cho lớp hay mốc chung, chỉ cảnh báo hay khóa sau hạn, liên hệ với hạn nộp bài ra sao? |
 
 Không tự gán ngưỡng điểm, số ngày nhắc, số phút không hoạt động hoặc cơ chế duyệt thành yêu cầu đã được chủ dự án xác nhận. Nếu cần giả định để lên Plan, Astra ghi rõ giả định đó và ảnh hưởng của nó.
+
+D17 đã chốt thông báo trong ứng dụng cho học sinh còn thuộc allocation bị tác động sau khi Publish hoặc patch thành công. Kênh và lịch nhắc khác chưa được chốt; câu hỏi cảnh báo chậm tiến độ ở bảng trên vẫn mở.
 
 ## 12. Đề xuất bổ sung tùy chọn không bắt buộc
 
@@ -383,7 +395,7 @@ Các ý dưới đây **không phải phần bổ sung bắt buộc cho tám nh�
 | Báo cáo vi phạm, quy trình kiểm duyệt chi tiết | Hỗ trợ quản lý Community khi mở rộng sử dụng |
 | Quy trình duyệt thành viên bằng mã lớp, vai trò đồng giảng viên chi tiết | Phục vụ lớp đông hoặc nhiều người quản lý |
 | Cơ chế nộp bài và tính điểm chung cho nhóm | Phục vụ hoạt động học nhóm ngoài việc phân nhóm đã có trong DOCX |
-| Công cụ đề xuất kế thừa kết quả khi chuyển phiên bản hoặc học cùng nội dung ở lớp khác | Chỉ xem xét như tính năng tương lai cần thay đổi D08 và có xác nhận riêng; quy tắc hiện tại không tự chuyển progress/result giữa version |
+| Công cụ gợi ý đối chiếu kết quả cũ với nội dung mới sau Publish hoặc với lớp khác | Chỉ xem xét khi có quyết định riêng; quy tắc hiện tại không tự chuyển hoặc sửa progress/result cũ |
 | Lịch nhắc cụ thể như trước hạn 24 giờ hoặc sau 7 ngày không hoạt động | Chỉ là lựa chọn cấu hình có thể xem xét; không phải mặc định đã chốt |
 | Thống kê nâng cao theo lượt làm đầu/cuối/cao nhất hoặc dự báo nguy cơ bỏ học | Mở rộng phân tích ngoài các chỉ số cơ bản đã yêu cầu |
 
@@ -397,9 +409,9 @@ Dựa vào tài liệu này và mã nguồn hiện tại, Astra lập Plan gồm
 2. Luồng sử dụng và dữ liệu cần có để đáp ứng từng chức năng.
 3. Thay đổi frontend/backend và phụ thuộc dịch vụ hiện hữu; chưa cần tự tách thêm microservice.
 4. Thứ tự triển khai hợp lý theo phụ thuộc, có thể chia giai đoạn nhưng giữ rõ phạm vi yêu cầu gốc.
-5. Cách chuyển từ chỉnh sửa realtime sang quản lý phiên bản mà vẫn chỉnh sửa/lưu được roadmap và giữ dữ liệu hiện có.
+5. Cách duy trì Draft realtime độc lập với Published hiện hành, Publish từ checkpoint đã lưu và giữ dữ liệu hiện có.
 6. Những quyết định còn thiếu ở mục 11; phân biệt giả định với thông tin đã được xác nhận.
-7. Cách kiểm chứng các luồng chính: giáo viên tạo/giao nội dung, học sinh học/làm bài, xem tiến độ, sử dụng phiên bản và trao đổi Community.
+7. Cách kiểm chứng các luồng chính: giáo viên tạo/giao nội dung, học sinh học/làm bài, xem tiến độ, nhận cập nhật Published và trao đổi Community.
 8. Để các ý ở mục 12 thành phần tùy chọn riêng, không mặc định tính vào khối lượng bắt buộc.
 
 Mục tiêu của Plan là hoàn thiện những chức năng chủ dự án đã đề xuất với mức thiết kế vừa đủ, phù hợp với MeMap hiện tại.

@@ -11,7 +11,7 @@ For detailed API documentation of each service, please refer to their respective
 - **[File Service API](./file-service/API.md)** - File upload/download, presigned URLs
 - **[Storage Service API](./storage-service/API.md)** - Storage service foundation (setup only)
 - **[Learning Service API](./learning-service/API.md)** - Quiz management
-- **[Payment Service API](./payment-service/API.md)** - Credits, subscriptions, Stripe payments
+- **[Payment Service API](./payment-service/API.md)** - Credits, VND catalog, PayOS orders and webhooks
 - **[Frontend Integration](./memap-frontend/API.md)** - Frontend API integration guide
 
 ## Base URLs
@@ -390,94 +390,7 @@ Delete file. **Requires authentication.**
 
 ## Payment Service - [Full API Docs](./payment-service/API.md)
 
-### GET /payment/credits/balance
-
-Get current user's credit balance and account info. **Requires authentication.**
-
-**Response:**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "accountId": "uuid",
-    "balance": 450,
-    "lifetimeEarned": 1000,
-    "lifetimeSpent": 550
-  }
-}
-```
-
-### POST /payment/credits/check
-
-Check if user has enough credits for a feature. **Requires authentication.**
-
-**Request:**
-
-```json
-{
-  "featureType": "AI_ROADMAP_GENERATION",
-  "quantity": 1
-}
-```
-
-### POST /payment/credits/consume
-
-Consume credits for feature usage. **Internal API - service-to-service.**
-
-**Request:**
-
-```json
-{
-  "userId": "user_123",
-  "featureType": "AI_ROADMAP_GENERATION",
-  "quantity": 1,
-  "description": "Generated roadmap"
-}
-```
-
-### GET /payment/packages
-
-Get available credit packages for purchase.
-
-### POST /payment/packages/purchase
-
-Create Stripe checkout session for credit purchase. **Requires authentication.**
-
-**Request:**
-
-```json
-{
-  "packageId": "pkg_basic",
-  "successUrl": "https://example.com/success",
-  "cancelUrl": "https://example.com/cancel"
-}
-```
-
-### GET /payment/subscriptions/plans
-
-Get available subscription plans.
-
-### GET /payment/subscriptions/current
-
-Get user's current subscription. **Requires authentication.**
-
-### POST /payment/subscriptions/subscribe
-
-Subscribe to a plan via Stripe checkout. **Requires authentication.**
-
-### POST /payment/subscriptions/cancel
-
-Cancel subscription at period end. **Requires authentication.**
-
-### GET /payment/history
-
-Get payment history. **Requires authentication.**
-
-### POST /payment/webhooks/stripe
-
-Stripe webhook endpoint for payment events.
+Payment API hiện dùng PayOS live payment links và VND. Danh sách route, request contract, auth, webhook và internal API được duy trì trong [Payment Service API](./payment-service/API.md); runtime OpenAPI ở `http://localhost:8087/payment/api-docs`.
 
 ---
 

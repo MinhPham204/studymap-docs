@@ -4,7 +4,7 @@ Trạng thái: Planned. Dự kiến tuần 2–3. Phạm vi F05, nền F03/F04. 
 
 ## A — F05: Draft và Published
 
-- [ ] **P1-A1:** duy trì một Draft mutable và một Published hiện hành riêng trong module roadmap, giữ định danh node/edge/resource cần thiết; Published được thay khi Publish, không lưu lịch sử version để chọn/khôi phục.
+- [ ] **P1-A1:** khi tạo roadmap thủ công, tạo RoadMap, Draft và Published ban đầu trống trong cùng giao dịch; duy trì một Draft mutable và một Published hiện hành riêng trong module roadmap, giữ định danh node/edge/resource cần thiết; Published được thay khi Publish, không lưu lịch sử version để chọn/khôi phục.
 - [ ] **P1-A2:** giữ Hocuspocus/Yjs làm writer duy nhất của Draft. Coalesce full snapshots qua Redis vào một Draft hiện hành; lưu `checkpointId/sequence` để roadmap-service chỉ xác nhận sau khi Mongo ghi thành công. Autosave không tạo version; lỗi persistence không được báo đã lưu.
 - [ ] **P1-A3:** giữ editor trên Hocuspocus realtime cho các thao tác Draft; đảm bảo load/save/reconnect, trạng thái đồng bộ, undo/redo và tài nguyên Draft hoạt động. Không thêm REST whole-Draft writer cạnh tranh.
 - [ ] **P1-A4:** thêm Publish thủ công từ checkpoint đã xác nhận; timeout/lỗi thì từ chối. Thay Published hiện hành nguyên tử và cung cấp API đọc Published hiện hành; không có version picker/history trong luồng mới. Allocation theo `roadmapId`; attempt/submission giữ snapshot bất biến riêng. API đọc version và các record `roadmapVersionId` cũ chỉ phục vụ tương thích legacy.
@@ -37,4 +37,4 @@ Kết quả: teacher tạo lớp, student tham gia, danh sách đúng trạng th
 - [ ] Teacher khác không quản lý lớp hoặc sửa roadmap chỉ vì có role TEACHER.
 - [ ] API schema version/assessment/class được merge trước khi Phase 2 dùng.
 
-Demo cuối tuần 3: teacher tạo/lưu Draft, xuất bản bản đầu, tạo lớp và nhận bản câu hỏi AI để sửa. Đây là demo nền, chưa phải nghiệm thu toàn bộ F03/F04/F05.
+Demo cuối tuần 3: teacher tạo roadmap với Published ban đầu trống, sửa/lưu Draft rồi Publish nội dung, tạo lớp và nhận bản câu hỏi AI để sửa. Đây là demo nền, chưa phải nghiệm thu toàn bộ F03/F04/F05.

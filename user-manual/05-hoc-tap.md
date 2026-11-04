@@ -115,7 +115,7 @@ Giáo viên có thể đính kèm bài tập vào lộ trình để kiểm tra k
 
 ### Xem bài tập
 
-1. Nhấn nút 📝 **Bài tập** trên thanh công cụ lộ trình
+1. Mở node có Assignment được giao
 2. Danh sách bài tập hiện ra
 
 ### Nộp bài tập
@@ -123,7 +123,7 @@ Giáo viên có thể đính kèm bài tập vào lộ trình để kiểm tra k
 1. Nhấn vào bài tập cần nộp
 2. Tùy theo yêu cầu của giáo viên:
    - **Nộp văn bản**: Nhập nội dung trực tiếp
-   - **Nộp file**: Tải file lên (PDF, Word, hình ảnh...)
+   - **Nộp file**: Tải PDF, DOC/DOCX, XLS/XLSX, tệp mã nguồn văn bản hoặc gói dự án nén (tối đa 10 MiB mỗi tệp)
 3. Nhấn **Nộp bài**
 
 ### Trạng thái bài nộp
@@ -134,7 +134,9 @@ Giáo viên có thể đính kèm bài tập vào lộ trình để kiểm tra k
 | **Đã nộp** | Bài đã được gửi thành công |
 | **Đã chấm** | Giáo viên đã xem và phản hồi |
 
-Assignment cũng gắn với phiên bản roadmap. Sau khi lớp chuyển version, bạn chỉ có thể tiếp tục submission chưa nộp đã tồn tại từ Version/Learning History. Bài đã nộp/chấm chỉ xem; không tạo submission mới cho phiên bản cũ.
+Assignment và submission đã tạo giữ ngữ cảnh roadmap lúc bắt đầu nếu record có lưu version identity. Dùng trang assignment/submission để tiếp tục bài chưa nộp khi hệ thống cho phép; không cần mở hoặc khôi phục full graph Published cũ. Bài đã nộp/chấm xem theo quyền hiện hành.
+
+Assignment gắn với node và không chặn học sinh chuyển sang node tiếp theo. Bài chưa nộp vẫn làm cho hoạt động/node/roadmap chưa đầy đủ. Tệp nộp được kiểm tra loại, MIME, kích thước và chủ sở hữu; hệ thống không thực thi tệp mã nguồn hoặc gói dự án.
 
 ---
 

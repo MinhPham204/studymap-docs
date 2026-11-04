@@ -1,4 +1,8 @@
-# Stripe Database Design
+# LƯU Ý: TÀI LIỆU LỊCH SỬ STRIPE — KHÔNG DÙNG CHO PAYMENT HIỆN HÀNH
+
+Payment Service hiện dùng PayOS live và schema trong `payment-service/src/main/resources/db/mongo/database.js`. Tài liệu dưới đây được giữ lại làm lịch sử thiết kế Stripe; các collection/index/route trong file này không phản ánh runtime hiện tại và không được chạy hoặc dùng làm hợp đồng API.
+
+# Stripe Database Design (Historical)
 
 ## Overview
 
@@ -1124,3 +1128,4 @@ db.tbl_processed_stripe_events.insertOne({
 3. **Status Transitions**: Test all valid payment status transitions
 4. **Concurrent Webhooks**: Simulate duplicate webhook delivery
 5. **Signature Verification**: Test invalid signature rejection
+

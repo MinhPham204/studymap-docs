@@ -1,102 +1,36 @@
-# Payment Service Implementation
+# Payment Service Implementation Notes
 
-## Stack
+Tài liệu mô tả cách flow PayOS hiện hành được triển khai. Xem [API](API.md) để biết route/auth và [Architecture](ARCHITECTURE.md) để biết boundary dữ liệu.
 
-Spring Boot 3.x + MongoDB + Redis + RabbitMQ + Stripe Java SDK + Keycloak.
+## Checkout và xác nhận payment
 
-## Credit Account Lifecycle
+1. Controller xác thực JWT, lấy `userId` từ subject và yêu cầu `Idempotency-Key`.
+2. `PaymentOrderCheckoutService` resolve product từ catalog server, tạo snapshot bất biến và orderCode unique; client không quyết định số tiền hoặc credit.
+3. PayOS adapter tạo hosted payment link và lưu provider IDs/URL trên order.
+4. Webhook verifies signature bằng `PAYOS_CHECKSUM_KEY`, đối chiếu orderCode và số tiền; callback chỉ được ghi nhận khi khớp.
+5. Fulfillment chạy trong Mongo transaction, ghi payment, cập nhật order/subscription/credit grants, projection/ledger và outbox. Unique keys và state transition ngăn callback lặp cấp quyền lợi hai lần.
+6. Reconciliation job truy vấn PayOS cho order chờ quá ngưỡng và gọi cùng fulfillment service; trạng thái mismatch đi vào đối soát thủ công.
 
-Accounts are created lazily on first credit request:
+Return/cancel URL không thay đổi trạng thái backend. Màn hình frontend tra order bằng owner-scoped API và poll có giới hạn.
 
-```java
-// GetBalanceService
-@Cacheable(value = "creditBalance", key = "#userId")
-public BalanceResponse getBalance(String userId) {
-    CreditAccount account = creditAccountPersistencePort.findOrCreateByUserId(userId);
-    return new BalanceResponse(account.getBalance(), account.getLifetimeEarned(), account.getLifetimeSpent());
-}
-```
+## Credit provisioning
 
-## Atomic Credit Consumption
+- `MonthlyFreeCreditService` cấp 50 FREE credit mỗi tháng theo `Asia/Ho_Chi_Minh`; unique grant key ngăn cấp trùng.
+- Payment fulfillment cấp grant PRO cho kỳ PRO vừa thanh toán; kỳ mới không cộng dồn grant cũ.
+- Top-up tạo grant PURCHASE không hết hạn.
+- `CreditGrantDebitWorker` trừ nguồn plan hiện hành trước PURCHASE, có thể phân bổ một usage qua nhiều grant.
+- Grant state, allocation/ledger, account projection và outbox được cập nhật trong cùng transaction.
 
-Uses `findAndModify` with a balance condition to prevent overdraft:
+## Subscription expiration and reminders
 
-```java
-// CreditAccountPersistenceAdapter
-Query query = Query.query(
-    Criteria.where("user_id").is(userId)
-            .and("is_active").is(true)
-            .and("balance").gte(amount));
-Update update = new Update()
-    .inc("balance", -amount)
-    .inc("lifetime_spent", amount)
-    .set("updated_at", Instant.now());
-CreditAccountDocument updated = mongoTemplate.findAndModify(
-    query, update, FindAndModifyOptions.options().returnNew(true),
-    CreditAccountDocument.class);
-// null → insufficient balance → throw INSUFFICIENT_CREDITS
-```
+Expiry scheduler kết thúc PRO period, đổi effective entitlement về FREE và phát `subscription.expired` qua outbox. Renewal reminder lưu state trên server để đồng nhất giữa refresh/device. In-app panel hỗ trợ thanh toán, nhắc lại và từ chối gia hạn; email consumer lưu delivery idempotency riêng. Khi vượt quota sau downgrade, dữ liệu hiện tại vẫn được xem/xóa, còn hành động tăng usage bị chặn.
 
-## Idempotency
+## Runtime configuration
 
-Every consume/add operation checks `referenceId` before processing:
+`application.yml` đọc PayOS live credentials và URL từ `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `PAYOS_RETURN_URL`, `PAYOS_CANCEL_URL`. Không đặt secret vào source hoặc log. `PAYMENT_PRO_ACTIVE` mặc định false; `payment.plans.credit-packages` mặc định rỗng. Backend catalog phải được cấu hình và kiểm tra trước khi bật checkout.
 
-```java
-Optional<CreditTransaction> existing = transactionPort.findByReferenceId(command.referenceId());
-if (existing.isPresent()) {
-    // Return previous result — no duplicate deduction
-    return new ConsumeResponse(balance, existing.get().getId());
-}
-```
+Mongo transaction yêu cầu replica set. `database.js` chỉ in collection/index definitions theo mặc định; index chưa được bảo đảm có trên database cho đến khi được triển khai/đối chiếu theo kế hoạch vận hành.
 
-A unique partial index on `tbl_credit_transactions.reference_id` (where `is_active=true`) enforces this at the DB level.
+## Phạm vi chưa có
 
-## Stripe Webhook Flow
-
-```
-POST /webhooks/stripe (raw byte[])
-  → StripeService.verifyWebhook(payload, sigHeader)
-      → Webhook.constructEvent(...)  [throws on bad sig → 400]
-  → StripeWebhookDispatchService.dispatch(event)
-      → check ProcessedStripeEvent by eventId (idempotency)
-      → route to handler by event.getType()
-      → record ProcessedStripeEvent (TTL 30d)
-  → 200 {"received": true}
-```
-
-## Subscription State Machine
-
-```
-[no record] → FREE (synthetic, not persisted)
-FREE → PRO/ENTERPRISE → (webhook: subscription.created) → persisted ACTIVE
-ACTIVE → (cancel) → ACTIVE with cancelAtPeriodEnd=true
-ACTIVE + cancelAtPeriodEnd → (webhook: subscription.deleted) → CANCELLED
-```
-
-Note: Create/Cancel/Change endpoints currently return `FEATURE_PENDING (7099)` per design D11. Full Stripe flows ship in `wire-stripe-webhooks`.
-
-## Plan Catalog
-
-Plans are read from `application.yml` — no code change needed to update pricing:
-
-```yaml
-payment:
-  plans:
-    pro:
-      monthly-credits: 500
-      price-usd: 9.99
-      stripe-price-id: ${STRIPE_PRO_PRICE_ID:price_pro_REPLACE_ME}
-```
-
-## Error Handling
-
-All errors flow through `GlobalExceptionHandler` → `ApiResponse<Void>` with 7xxx codes:
-
-```java
-@ExceptionHandler(AppException.class)
-public ResponseEntity<ApiResponse<Void>> handleAppException(AppException ex) {
-    ErrorCode code = ex.getErrorCode();
-    return ResponseEntity.status(code.getStatusCode())
-            .body(ApiResponse.error(code.getCode(), code.getMessage()));
-}
-```
+Không có pay-out, refund API, auto-renew, Enterprise, hay admin API/UI cho catalog. Refund được xử lý thủ công. Không di chuyển payment Stripe production data trong change này.
