@@ -1,132 +1,53 @@
-# 7. Gói Cước & Thanh Toán
+# 7. Gói cước và thanh toán
 
 [← Bài kiểm tra](06-quiz.md) | [Tiếp theo: Quản lý tài khoản →](08-quan-ly-tai-khoan.md)
 
 ---
 
-## Các Gói Dịch Vụ
+## Gói dịch vụ
 
-MeMap cung cấp ba gói dịch vụ:
+MeMap hiện hiển thị gói **FREE** và **PRO**. Giá và quyền lợi được đọc từ catalog do hệ thống cấu hình; giá thanh toán hiển thị bằng **VND**. Gói Enterprise đang tạm ẩn.
 
-| | **FREE** | **PRO** | **ENTERPRISE** |
-|--|---------|---------|----------------|
-| **Giá (tháng)** | Miễn phí | $9.99 | $29.99 |
-| **Giá (năm)** | — | $99.99 | $299.99 |
-| **Số lộ trình tối đa** | 3 | 25 | Không giới hạn |
-| **Lưu trữ / lộ trình** | 1 GB | 2 GB | 3 GB |
-| **Tạo lộ trình bằng AI** | ✗ | ✓ | ✓ |
-| **Hỗ trợ ưu tiên** | ✗ | ✓ | ✓ |
+Tài khoản FREE được cấp 50 credit mỗi tháng. Credit FREE hết hạn cuối kỳ và không cộng dồn. Khi thanh toán thành công một kỳ PRO, hệ thống cấp credit của kỳ đó; credit chưa dùng hết hạn cùng kỳ. Credit mua thêm không hết hạn và vẫn giữ khi đổi gói. Nếu gói PRO hết hạn, tài khoản trở về FREE; dữ liệu vượt hạn mức vẫn xem và xóa được nhưng không thể tạo thêm hoặc tăng mức sử dụng.
 
-> **Lưu ý:** Tính năng thanh toán và quản lý gói cước chủ yếu áp dụng cho vai trò **Giáo viên (Teacher)**.  
-> Người học (Student) sử dụng tài khoản FREE và không cần nâng cấp để học các lộ trình được chia sẻ.
+## Mua gói hoặc credit
 
----
+1. Mở **Tài khoản → Gói cước** hoặc trang `/billing`.
+2. Chọn gói PRO hoặc một credit package đang được cung cấp; kiểm tra giá VND và quyền lợi hiển thị.
+3. Chọn thanh toán để mở trang PayOS.
+4. Hoàn tất giao dịch trên PayOS. Khi quay lại MeMap, trang có thể cần vài giây để backend nhận webhook/đối soát và cập nhật trạng thái.
 
-## Gói FREE — Tài Khoản Mặc Định
+Trạng thái thanh toán chỉ được xác nhận từ backend sau khi xác minh PayOS. Nếu trang kết quả vẫn đang chờ, hãy đợi một lúc rồi tải lại hoặc kiểm tra lịch sử thanh toán.
 
-Khi đăng ký, tài khoản của bạn tự động được cấp gói **FREE**:
-- Không cần nhập thông tin thẻ
-- Không hết hạn
-- Có thể tạo tối đa **3 lộ trình**
+MeMap không lưu thông tin đăng nhập ngân hàng. Thanh toán dùng PayOS ở môi trường live; chỉ tiếp tục nếu bạn chủ động tạo giao dịch với giá hiển thị trên trang.
 
----
+## Theo dõi gói hiện tại
 
-## Nâng Cấp Lên Gói Trả Phí
+Trong trang **Gói đăng ký**, bạn có thể xem gói hiện tại, ngày bắt đầu/kết thúc kỳ, giới hạn roadmap/lưu trữ và số dư credit theo nguồn.
 
-### Bước 1 — Truy cập trang thanh toán
+Không có tự động thu tiền định kỳ. Khi kỳ PRO kết thúc, hệ thống gửi email và thông báo trong app nhắc thanh toán lại. Panel nhắc có các lựa chọn **Thanh toán**, **Nhắc lại sau** và **Không gia hạn**. Nhắc lại sau được lưu trên server để hạn chế hiện lặp lại trong cùng khoảng thời gian.
 
-Vào menu → **Tài khoản** → **Gói cước** hoặc trực tiếp đến trang `/billing`.
+## Credit mua thêm
 
-### Bước 2 — Chọn gói và chu kỳ thanh toán
+Balance có thể được hiển thị thành tổng số credit, còn backend theo dõi riêng credit FREE, PRO và PURCHASE. Khi dùng AI, credit của quyền lợi hiện tại được trừ trước, sau đó mới dùng credit PURCHASE. Một tác vụ có thể dùng credit từ nhiều nguồn.
 
-- Chọn tab **Hàng tháng** hoặc **Hàng năm** (tiết kiệm hơn ~17%)
-- So sánh các tính năng giữa các gói
-- Nhấn **Đăng ký** trên gói muốn chọn
+## Câu hỏi thường gặp
 
-### Bước 3 — Thanh toán qua Stripe
+**Tại sao payment chưa hiện thành công ngay khi quay lại trang?**
 
-Bạn được chuyển đến trang thanh toán bảo mật của **Stripe**:
-1. Nhập thông tin thẻ tín dụng/ghi nợ
-2. Nhập địa chỉ thanh toán (nếu yêu cầu)
-3. Nhấn **Xác nhận đăng ký**
+Trình duyệt chỉ quay về trang kết quả; backend cần xác minh webhook PayOS hoặc đối soát trạng thái từ PayOS trước khi cấp quyền lợi. Hãy chờ trạng thái cập nhật.
 
-> MeMap **không lưu** thông tin thẻ của bạn — toàn bộ do Stripe xử lý bảo mật.
+**Credit có hết hạn không?**
 
-### Bước 4 — Xác nhận
+Credit FREE và PRO hết hạn cuối kỳ, không cộng dồn. Credit mua thêm không hết hạn.
 
-Sau khi thanh toán thành công:
-- Bạn được chuyển về trang **Thanh toán thành công**
-- Gói mới có hiệu lực **ngay lập tức**
-- Giới hạn lộ trình và lưu trữ được cập nhật
+**Nếu gói PRO hết hạn, roadmap/file của tôi có bị xóa không?**
 
----
+Không. Dữ liệu vượt quota vẫn có thể xem và xóa; hệ thống chặn tạo thêm hoặc tăng mức sử dụng khi đã vượt giới hạn FREE.
 
-## Xem Thông Tin Gói Hiện Tại
+**Tôi có thể yêu cầu hoàn tiền không?**
 
-Vào **Tài khoản** → **Gói đăng ký** để xem:
-
-| Thông tin | Ý nghĩa |
-|-----------|---------|
-| **Tên gói** | FREE / PRO / ENTERPRISE |
-| **Trạng thái** | Đang hoạt động / Quá hạn / Đã huỷ |
-| **Chu kỳ thanh toán** | Hàng tháng / Hàng năm |
-| **Ngày gia hạn** | Khi nào sẽ trừ tiền tiếp theo |
-| **Số lộ trình tối đa** | Giới hạn theo gói |
-| **Lưu trữ mỗi lộ trình** | Giới hạn theo gói |
-
-### Trạng thái gói
-
-| Trạng thái | Ý nghĩa |
-|------------|---------|
-| **Đang hoạt động** (ACTIVE) | Bình thường |
-| **Đang dùng thử** (TRIALING) | Trong thời gian dùng thử miễn phí |
-| **Quá hạn** (PAST_DUE) | Thanh toán không thành công |
-| **Đã huỷ** (CANCELLED) | Gói đã bị huỷ, sẽ về FREE |
-
----
-
-## Đổi Gói Dịch Vụ
-
-1. Vào trang **Gói cước** (`/billing`)
-2. Nhấn **Nâng cấp** hoặc **Hạ xuống** trên gói muốn chuyển sang
-3. Xác nhận thay đổi
-4. Thay đổi có hiệu lực theo chính sách của Stripe (thường ngay lập tức hoặc đầu chu kỳ tiếp theo)
-
----
-
-## Huỷ Gói Dịch Vụ
-
-### Khi nào nên huỷ?
-
-Nếu bạn không muốn gia hạn thêm, huỷ trước ngày gia hạn để không bị trừ tiền.
-
-### Các bước huỷ
-
-1. Vào **Tài khoản** → **Gói đăng ký**
-2. Nhấn nút **Huỷ gói đăng ký**
-3. Xác nhận trong hộp thoại xác nhận
-
-### Sau khi huỷ
-
-- Gói **vẫn còn hiệu lực** đến hết ngày gia hạn hiện tại
-- Sau đó, tài khoản tự động về gói **FREE**
-- Nếu bạn có nhiều hơn 3 lộ trình (giới hạn FREE), các lộ trình dư **không bị xoá** — bạn chỉ không thể tạo thêm lộ trình mới
-
----
-
-## Câu Hỏi Thường Gặp
-
-**Tôi có thể huỷ bất cứ lúc nào không?**
-Có. Không có phí huỷ. Gói vẫn hoạt động đến hết chu kỳ đã trả.
-
-**Thanh toán có an toàn không?**
-Có. MeMap dùng **Stripe** — một trong những cổng thanh toán bảo mật nhất thế giới. Thông tin thẻ không lưu trên server của MeMap.
-
-**Tôi có được hoàn tiền nếu huỷ sớm không?**
-Chính sách hoàn tiền tùy từng trường hợp. Liên hệ quản trị viên để được hỗ trợ.
-
-**Nếu thanh toán thất bại thì sao?**
-Stripe sẽ thử lại tự động. Nếu vẫn thất bại, trạng thái gói chuyển sang **PAST_DUE** — bạn cần cập nhật thông tin thẻ để tiếp tục dùng.
+Hoàn tiền chưa có API tự động trong ứng dụng. Việc xử lý được thực hiện thủ công qua kênh hỗ trợ.
 
 ---
 

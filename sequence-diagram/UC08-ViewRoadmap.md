@@ -93,10 +93,12 @@ sequenceDiagram
 
     %% ==================== ALT 3.D RESOURCES ====================
     rect rgb(230, 250, 255)
-        Note over User,FE: ALTERNATE FLOW 3.D — Xem tài nguyên (Resources)
-        User->>FE: Nhấn icon External link cạnh tên file<br/>trong danh sách "Roadmap Resources"
-        FE->>FE: window.open(resource.accessUrl, "_blank")<br/>URL = /storage/file/{fileId}/access
-        FE-->>User: Mở tab mới hiển thị nội dung file PDF
+        Note over User,FE: ALTERNATE FLOW 3.D — Danh mục tài liệu Published theo node
+        FE->>RS: GET /api/roadmap/{roadmapId}/published
+        RS-->>FE: Published nodes[].resources
+        FE-->>User: Hiển thị tài liệu đã Publish, nhóm theo tên node
+        User->>FE: Chọn tài liệu hoặc tên node
+        FE-->>User: Mở URL tài liệu hoặc điều hướng tới node sở hữu
     end
 
     %% ==================== EXCEPTION FLOW ====================

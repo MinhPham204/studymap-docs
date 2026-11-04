@@ -20,9 +20,9 @@ Giao diện dùng một Draft riêng cho giáo viên và một Published hiện 
 
 - Dùng **Content library** để chọn hoặc nhân bản Quiz/Assignment/Flashcard. Tài nguyên đã phát hành được khóa chỉnh sửa; muốn sửa thì tạo asset độc lập với ID mới.
 - Giao diện thư viện có thể nhân bản tài nguyên, xem Draft/Published/placement đang dùng và xác nhận thay asset tại một vị trí. Thay Published chung ảnh hưởng các allocation kế thừa attachment đó; giáo viên có thể chọn từng allocation để thay riêng khi cần. Allocation đang có override riêng không bị âm thầm ghi đè.
-- Class detail có panel gắn Quiz/Assignment từ thư viện hoặc tạo riêng tại cấp roadmap/node. Khi Draft bỏ node đang có placement, Editor yêu cầu chọn chuyển placement sang node khác, chuyển lên roadmap hoặc ẩn; quyết định được lưu cùng Publish.
+- Class detail có panel gắn Quiz/Assignment từ thư viện hoặc tạo riêng tại cấp roadmap/node. Khi Draft bỏ node đang có placement, Editor yêu cầu xử lý từng placement bằng cách chuyển sang một node còn tồn tại trong Published mới hoặc gỡ placement khỏi màn học sinh; quyết định được lưu cùng Publish. Asset và evidence cũ vẫn được giữ.
 - Giáo viên có thể yêu cầu Quiz/Assignment làm lại cho học sinh được chọn; Quiz chỉ vượt giới hạn attempt khi có yêu cầu đang chờ và Assignment tạo submission round mới, giữ nguyên bài cũ. Học sinh và giáo viên xem được lịch sử lượt cũ/mới, trạng thái và lý do redo cạnh activity.
-- `Tạo tại đây` lưu asset và Draft attachment trong cùng một giao dịch. Thay attachment Published dùng expected state/CAS; xử lý các lớp kế thừa hoặc có override riêng theo từng allocation và chỉ gửi redo/thông báo tới nơi thực sự bị tác động.
+- `Create here` saves the asset and Draft attachment in the same transaction. Replacing a Published attachment uses expected state/CAS; inherited classes or per-allocation overrides are handled separately, and redo/notifications go only to affected destinations.
 
 ## Version legacy
 

@@ -281,13 +281,10 @@ erDiagram
         string plan_code UK
         string name
         string description
-        string stripe_product_id
-        string stripe_price_id
-        decimal amount
-        string currency
-        string interval
-        int interval_count
-        int trial_period_days
+        long amount_vnd
+        string currency "VND"
+        string period_unit
+        int period_count
         int max_roadmaps
         long max_storage_per_roadmap
         int priority
@@ -301,8 +298,8 @@ erDiagram
     "SubscriptionDocument" {
         string id PK "MongoId"
         string user_id "FK -> user.userId"
-        string stripe_customer_id
-        string stripe_subscription_id
+        string provider_customer_id
+        string provider_subscription_id
         string plan_id "FK -> PlanDocument"
         enum status "ACTIVE/TRIALING/PAST_DUE/CANCELLED"
         timestamp current_period_start
@@ -338,32 +335,47 @@ erDiagram
         timestamp created_at
     }
 
-    "StripeCustomerDocument" {
+    "PaymentOrderDocument" {
         string id PK "MongoId"
-        string user_id "FK -> user.userId"
-        string stripe_customer_id
-        string email
-        timestamp created_at
-    }
-
-    "PaymentHistoryDocument" {
-        string id PK "MongoId"
-        string user_id "FK -> user.userId"
-        string stripe_payment_id
-        decimal amount
-        string currency
+        long order_code UK
+        string user_id
+        string order_type "PRO_PERIOD/CREDIT_TOP_UP"
+        object product_snapshot
         string status
-        string payment_method
-        string description
-        timestamp created_at
-        timestamp updated_at
+        string provider "PAYOS"
+        string payment_link_id
+        string checkout_url
+        string idempotency_key
     }
 
-    "ProcessedStripeEventDocument" {
+    "PaymentRecordDocument" {
         string id PK "MongoId"
-        string stripe_event_id UK
+        string order_id UK
+        long order_code
+        string provider_transaction_id UK
+        string user_id
+        long amount_vnd
+        string currency "VND"
+        string status
+    }
+
+    "CreditGrantDocument" {
+        string id PK "MongoId"
+        string user_id
+        enum source "FREE/PRO/PURCHASE"
+        long original_amount
+        long remaining_amount
+        timestamp expires_at
+        string grant_key UK
+    }
+
+    "PaymentOutboxDocument" {
+        string id PK "MongoId"
+        string event_id UK
         string event_type
-        timestamp processed_at
+        string routing_key
+        string status
+        int attempt_count
     }
 
     %% ═══════════════════════════════════════════════════════════
@@ -483,8 +495,10 @@ erDiagram
     "CreditAccountDocument" }o--|| "user" : "userId"
     "CreditTransactionDocument" }o--|| "user" : "userId"
     "CreditTransactionDocument" }o--|| "CreditAccountDocument" : "accountId"
-    "StripeCustomerDocument" }o--|| "user" : "userId"
-    "PaymentHistoryDocument" }o--|| "user" : "userId"
+    "PaymentOrderDocument" }o--|| "user" : "userId"
+    "PaymentRecordDocument" }o--|| "PaymentOrderDocument" : "orderId"
+    "CreditGrantDocument" }o--|| "user" : "userId"
+    "PaymentOutboxDocument" }o--|| "PaymentRecordDocument" : "aggregateId"
 
     %% Storage relationships
     "roadmap_storage" }o--|| "RoadMap" : "roadmapId"
@@ -565,8 +579,10 @@ user (1) ──< CreditAccountDocument (1)
                 │
                 └──< CreditTransactionDocument (many)
 
-user (1) ──< StripeCustomerDocument (1)
-user (1) ──< PaymentHistoryDocument (many)
+user (1) ──< PaymentOrderDocument (many)
+PaymentOrderDocument (1) ──< PaymentRecordDocument (0..1)
+PaymentOrderDocument (1) ──< CreditGrantDocument (many)
+user (1) ──< CreditGrantDocument (many; FREE/PRO/PURCHASE)
 ```
 
 ### 5. Storage Module Relationships

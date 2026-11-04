@@ -122,7 +122,7 @@ classDiagram
         +String name
         +int maxRoadmaps
         +long maxStoragePerRoadmap
-        +String stripePriceId
+        +long amountVnd
         +int trialPeriodDays
         +boolean active
     }

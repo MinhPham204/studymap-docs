@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MeMaP - All Services (Full)",
-    "description": "Postman collection for all MeMaP microservices.\n\n## Services\n| Service | Port | Context Path |\n|---|---|---|\n| identity-service | 8088 | /identity |\n| profile-service | 8082 | /profile |\n| roadmap-service | 8083 | /road-map |\n| learning-service | 8089 | /learning |\n| notification-service | 8091 | /notification |\n| roadmap-ai-service | 8085 | /ai |\n| storage-service | 8088 | /storage |\n| payment-service | 3000 | /api |\n| api-gateway | 8090 | (proxy) |\n\n## Setup\n1. Import this collection\n2. Call **Login** (Profile Service > Authentication > Login) — token is set automatically\n3. All other requests use `{{token}}` via Bearer auth",
+    "description": "Postman collection for all MeMaP microservices.\n\n## Services\n| Service | Port | Context Path |\n|---|---|---|\n| identity-service | 8088 | /identity |\n| profile-service | 8082 | /profile |\n| roadmap-service | 8083 | /road-map |\n| learning-service | 8089 | /learning |\n| notification-service | 8091 | /notification |\n| roadmap-ai-service | 8085 | /ai |\n| storage-service | 8088 | /storage |\n| payment-service | 8087 | /payment |\n| api-gateway | 8090 | (proxy) |\n\n## Setup\n1. Import this collection\n2. Call **Login** (Profile Service > Authentication > Login) — token is set automatically\n3. All other requests use `{{token}}` via Bearer auth",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -12,7 +12,7 @@
     { "key": "base_notification",  "value": "http://localhost:8091/notification","type": "string" },
     { "key": "base_ai",            "value": "http://localhost:8085/ai",          "type": "string" },
     { "key": "base_storage",       "value": "http://localhost:8088/storage",     "type": "string" },
-    { "key": "base_payment",       "value": "http://localhost:3000/api",         "type": "string" },
+    { "key": "base_payment",       "value": "http://localhost:8090/payment",     "type": "string" },
     { "key": "token",              "value": "",                                   "type": "string" },
     { "key": "userId",             "value": "",                                   "type": "string" },
     { "key": "roadmapId",          "value": "",                                   "type": "string" },
@@ -24,7 +24,10 @@
     { "key": "attemptId",          "value": "",                                   "type": "string" },
     { "key": "notificationId",     "value": "",                                   "type": "string" },
     { "key": "fileId",             "value": "",                                   "type": "string" },
-    { "key": "chatSessionId",      "value": "",                                   "type": "string" }
+    { "key": "chatSessionId",      "value": "",                                   "type": "string" },
+    { "key": "orderId",            "value": "",                                   "type": "string" },
+    { "key": "creditPackageCode",  "value": "",                                   "type": "string" },
+    { "key": "idempotencyKey",     "value": "",                                   "type": "string" }
   ],
   "auth": {
     "type": "bearer",
@@ -1331,16 +1334,45 @@
     },
 
     {
-      "name": "💳 Payment Service (NestJS)",
-      "description": "Port 3000 — /api — Payments, subscriptions, Stripe webhooks (partially implemented)",
+      "name": "💳 Payment Service",
+      "description": "Spring Boot port 8087 via Gateway /payment. PayOS live checkout; order creation can create real payment links.",
       "item": [
         {
-          "name": "Health Check",
+          "name": "List public plans (VND)",
           "request": {
             "auth": { "type": "noauth" },
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_payment}}", "host": ["{{base_payment}}"] }
+            "url": { "raw": "{{base_payment}}/api/v1/subscriptions/plans", "host": ["{{base_payment}}"], "path": ["api", "v1", "subscriptions", "plans"] }
+          }
+        },
+        {
+          "name": "List public credit packages",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_payment}}/api/v1/credits/packages", "host": ["{{base_payment}}"], "path": ["api", "v1", "credits", "packages"] }
+          }
+        },
+        {
+          "name": "Create PayOS payment order (live)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"orderType\": \"CREDIT_TOP_UP\",\n  \"productCode\": \"{{creditPackageCode}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_payment}}/api/v1/payment-orders", "host": ["{{base_payment}}"], "path": ["api", "v1", "payment-orders"] }
+          }
+        },
+        {
+          "name": "Get owned payment order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_payment}}/api/v1/payment-orders/{{orderId}}", "host": ["{{base_payment}}"], "path": ["api", "v1", "payment-orders", "{{orderId}}"] }
           }
         }
       ]

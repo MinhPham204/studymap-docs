@@ -124,9 +124,11 @@ MeMap uses standardized error codes across all microservices for consistent erro
 | 7012 | ALREADY_SUBSCRIBED        | Already subscribed to this plan       | 409         |
 | 7013 | NO_ACTIVE_SUBSCRIPTION    | No active subscription                | 404         |
 | 7014 | SUBSCRIPTION_NOT_FOUND    | Subscription not found                | 404         |
-| 7050 | STRIPE_SIGNATURE_INVALID  | Invalid Stripe webhook signature      | 400         |
-| 7051 | STRIPE_API_ERROR          | Stripe API error                      | 502         |
-| 7052 | STRIPE_CUSTOMER_NOT_FOUND | Stripe customer mapping not found     | 404         |
+| 7053 | PAYMENT_ORDER_NOT_FOUND | Payment order not found | 404 |
+| 7054 | PAYMENT_ORDER_CONFLICT | Payment order cannot be changed | 409 |
+| 7055 | PAYMENT_PROVIDER_ERROR | Payment provider unavailable | 502 |
+| 7056 | PAYMENT_SIGNATURE_INVALID | Invalid payment provider signature | 400 |
+| 7057 | PAYMENT_FULFILLMENT_CONFLICT | Payment requires manual reconciliation | 409 |
 | 7099 | FEATURE_PENDING           | This feature is not yet available     | 501         |
 
 ---
