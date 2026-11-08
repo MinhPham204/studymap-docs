@@ -93,7 +93,7 @@ This table refers to **StudyMap root** `docker-compose.yml`, plus `docker-compos
 | `profile-db` | `memap-postgres`, `pgvector/pgvector:pg17` | `127.0.0.1:5433` -> 5432 | Profile tables, AI chat, vector embeddings |
 | `redis` | `redis:6.0` | 6382 -> 6379 | Cache, streams, Pub/Sub |
 | `rabbitmq` | `rabbitmq:4.1.6-management-alpine` | 5672; management 15672 | AMQP messaging |
-| `minio` | `minio/minio:latest` | 9000; console 9001 | Object storage |
+| `minio` | `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` | 9000; console 9001 | S3-compatible object storage |
 | `keycloak` (dev override) | `quay.io/keycloak/keycloak:26.8.0` | `127.0.0.1:8080` -> 8080 | Realm `tech_map`, users, clients, roles |
 
 There is **no MySQL service** in the current root stack. Keycloak is added by the development override. The root files do not start the two frontends or n8n.
@@ -123,7 +123,7 @@ These describe schemas, not data backups. Their execution behavior differs: read
 
 Use the **StudyMap checkout**, with service submodules initialized. The Compose file in **this docs repository** is a legacy reference: its build/env paths assume service source folders, it includes a separate Learning service and n8n, and it does not describe the current root stack. Use StudyMap root Compose for the current stack.
 
-Before the first application start with empty volumes, follow the StudyMap README steps to initialize MongoDB replica set `rs0` and create the PostgreSQL AI schema/extensions. The MongoDB ping health check does not initialize a replica set. MinIO currently has `pull_policy: never`, so its image must already be available locally. Configure root/service environment files before running Compose.
+Before the first application start with empty volumes, follow the StudyMap README steps to initialize MongoDB replica set `rs0` and create the PostgreSQL AI schema/extensions. The MongoDB ping health check does not initialize a replica set. The object-storage service uses the pinned PGSTY Silo image, a maintained MinIO-compatible fork, and Compose downloads it when missing. Configure root/service environment files before running Compose.
 
 From the StudyMap root, after that initial preparation:
 
