@@ -62,17 +62,17 @@ Ví dụ dùng xuyên suốt để kiểm tra: roadmap “Java cơ bản”, l�
 
 ### A4. Nhân bản roadmap, quản lý nội dung dùng lại và xem thay đổi — Phase 2
 
-- [ ] Cho giáo viên nhân bản Published hiện hành hoặc checkpoint Draft đã lưu thành roadmap mới có tên, `roadmapId` và Draft riêng; không sao chép allocation hoặc kết quả.
-- [ ] Cung cấp thư viện Quiz/Assignment/Flashcard dùng lại; nội dung tạo tại roadmap/node cũng được lưu vào thư viện. Khi sửa bài đã dùng, tạo asset bản sao có ID mới; thay attachment trong Draft, Published hiện hành hoặc placement riêng lớp chỉ tại nơi giáo viên chọn và xác nhận.
-- [ ] Hiển thị diff/event của lần Publish hoặc thay bài để thông báo; rà soát placement riêng lớp khi node bị xóa. Không cung cấp chọn/khôi phục full Published graph cũ.
+- [x] Cho giáo viên nhân bản Published hiện hành hoặc checkpoint Draft đã lưu thành roadmap mới có tên, `roadmapId` và Draft riêng; không sao chép allocation hoặc kết quả.
+- [x] Cung cấp thư viện Quiz/Assignment/Flashcard dùng lại; nội dung tạo tại roadmap/node cũng được lưu vào thư viện. Khi sửa bài đã dùng, tạo asset bản sao có ID mới; thay attachment trong Draft, Published hiện hành hoặc placement riêng lớp chỉ tại nơi giáo viên chọn và xác nhận.
+- [x] Hiển thị diff/event của lần Publish hoặc thay bài để thông báo; rà soát placement riêng lớp khi node bị xóa. Không cung cấp chọn/khôi phục full Published graph cũ.
 - **Cần trước:** A2; B2 cung cấp asset và snapshot bài làm; C2 cung cấp quyền và allocation để gắn riêng lớp.
 - **Xong khi:** roadmap nhân bản độc lập; bài nguồn và kết quả cũ không đổi; giáo viên xem trước tác động và xác nhận đúng nơi thay; lớp bị tác động nhận thông báo, lớp khác không bị thay ngoài ý muốn.
 
 ### A5. Ghi nhận xem tài liệu và video — Phase 3
 
-- [ ] Lưu riêng việc đã mở và đã hoàn thành tài liệu theo học sinh, allocation và nội dung đã dùng.
-- [ ] Làm player cho nguồn video đã chốt; ghi nhận thời lượng theo D04, đồng thời ghi thời gian hoạt động ở bài học theo D11.
-- [ ] Cung cấp kiểm tra phía server: học sinh đã xem đủ 2/3 video liên quan hay chưa. B gọi kiểm tra này khi bắt đầu quiz.
+- [x] Lưu riêng việc đã mở và đã hoàn thành tài liệu theo học sinh, allocation và nội dung đã dùng.
+- [x] Làm player cho nguồn video đã chốt; ghi nhận thời lượng theo D04, đồng thời ghi thời gian hoạt động ở bài học theo D11.
+- [x] Cung cấp kiểm tra phía server: học sinh đã xem đủ 2/3 video liên quan hay chưa. B gọi kiểm tra này khi bắt đầu quiz.
 - **Cần trước:** A3, C2; chốt D04/D05/D11 cho cách đo và công nhận hoàn thành.
 - **Xong khi:** dưới/đúng/trên mốc 2/3 cho kết quả đúng qua cả UI/API; tua/xem lặp/tải lại xử lý theo quy tắc đã chốt; học cùng bài ở hai lớp không trộn trạng thái.
 

@@ -37,3 +37,7 @@ Trạng thái: **Chưa chạy**. Đây là checklist cho giai đoạn triển kh
 | Task / case | Commit / môi trường | Người chạy | Kết quả | Bằng chứng / issue |
 | --- | --- | --- | --- | --- |
 | Chưa chạy | — | — | NOT RUN | — |
+
+## A5 — kết quả triển khai hiện tại (07/11/2026)
+
+Đã thêm evidence/session cho tài nguyên, reader PDF và node content, video HTML5 đo được, gate theo từng Quiz, D04/D05 và phần D11 thống kê A5. Xác minh mới nhất: backend targeted A5 33/33 PASS trên Mongo test container cô lập, teacher-grading isolation test 12/12 PASS; ungated Quiz-start behavior is covered in the targeted A5 suite; frontend A5 Vitest 18/18 PASS, build PASS, lint PASS (12 warnings), type-check FAIL với 82 lỗi ngoài A5; MP4 duration parser 2/2 PASS. Full roadmap backend lần mới nhất dừng ở test compilation do hai overload mơ hồ trong `AdminRoadmapOverviewServiceIT` (ngoài A5); full frontend Vitest có 8 failure/245 ở 4 files ngoài A5. OpenSpec change A5 validate PASS độc lập. Teacher-to-learner UI/API E2E chưa chạy. Tasks 2.1–2.4, 3.1–3.3 và 4.1–4.2 đã được xác minh; B/C review cho 1.3/4.3 và E2E còn mở. Xem chi tiết trong `openspec/changes/a5-activity-tracking-video-quiz-gate/implementation-report.md`; kết quả này không đánh dấu F01 hoặc F06 hoàn tất.
