@@ -130,16 +130,24 @@ This is a **direct HTTP call** from profile-service to notification-serice's int
 
 ## 8. RabbitMQ — payment-service → downstream consumers
 
-**Exchange:** `payment.events` (topic)
+**Exchange:** `payment.events` (durable topic exchange). Payment changes are first written to the Mongo outbox in the same transaction as the related credit/subscription state. The dispatcher retries broker failures and republishes with a stable `eventId`.
 
-| Routing Key | Event | Published when |
-|---|---|---|
-| `credit.granted` | Credits added to a user | Webhook confirm or AddCredits call |
-| `credit.consumed` | Credits deducted | Successful ConsumeCredits |
-| `subscription.created` | New paid subscription | Stripe subscription.created webhook (stub) |
-| `subscription.cancelled` | Subscription cancelled | Stripe subscription.deleted webhook (stub) |
+| Routing key | Producer event | Consumer / queue | Effect |
+|---|---|---|---|
+| `credit.granted` | payment-service credit grants/fulfillment | No consumer in this change | Signals a grant; downstream consumer is future work. |
+| `credit.consumed` | payment-service successful credit debit | No consumer in this change | Signals usage; downstream consumer is future work. |
+| `subscription.expired` | payment-service PRO period expiry writer | notification-serice / `notification-payment-events`; profile-service / `profile-payment-events` | Creates a single in-app reminder and queues an expiry email. |
 
-**Subscribers:** None yet — notification-serice and other services will subscribe in follow-up changes.
+`subscription.expired` payload fields: `eventId`, `userId`, `subscriptionId`, `planType`, `periodEnd`, `occurredAt`. Both consumers are idempotent by `eventId`. notification-serice stores `event:<eventId>` as its unique notification stream key and sets `metadata.billingPath` to the fixed relative path `/billing`. profile-service stores delivery status in `subscription_email_deliveries`; SMTP errors and temporarily missing user/email are retained as `PENDING` and retried with backoff.
+
+### Effective resource entitlement calls
+
+| Caller | API | Authorization | Used for |
+|---|---|---|---|
+| roadmap-service | `GET /api/v1/subscriptions/current/plan-limits` | Current user's JWT | Reads `maxRoadmaps` before creating or duplicating a roadmap; payment-service resolves effective FREE/PRO plan. |
+| storage-service | `GET /api/v1/internal/subscriptions/plan-limits-for-user?userId={userId}` | `X-Internal-Api-Key` | Reads `storageGb` before any upload that increases roadmap storage. Missing entitlement response or payment-service timeout fails the upload closed. |
+
+The resource-owning services retain their own usage data. They allow reads and deletion of existing resources after downgrade; only mutations that increase usage are checked against current entitlement. The internal plan-limits route is protected by the same constant-time API-key filter as internal credit consume and must not be exposed through api-gateway.
 
 ---
 
@@ -154,11 +162,13 @@ The frontend (`memap-frontend`) uses `@hocuspocus/provider` with `yjs` to mainta
 
 ## Communication Matrix
 
-| From ↓ \ To → | Keycloak | profile | roadmap | ai-service | notification | storage | hocuspocus |
-|---|---|---|---|---|---|---|---|
-| **api-gateway** | JWT validate | route | route | — | route | route | — |
-| **profile-service** | Feign HTTP | — | — | — | HTTP (internal) | — | — |
-| **roadmap-service** | JWT validate | **gRPC** | — | AMQP publish | — | — | — |
-| **ai-service** | JWT validate | — | **gRPC** | — | Redis Stream | — | — |
-| **notification-serice** | JWT validate | — | — | — | — | — | — |
-| **memap-frontend** | JWT (cookie) | REST/GW | REST/GW | REST/GW | SSE/GW | REST/GW | **WebSocket** |
+| From ↓ \ To → | Keycloak | profile | roadmap | ai-service | notification | storage | payment | hocuspocus |
+|---|---|---|---|---|---|---|---|---|
+| **api-gateway** | JWT validate | route | route | — | route | route | route | — |
+| **profile-service** | Feign HTTP | — | — | — | HTTP (internal) | — | — | — |
+| **roadmap-service** | JWT validate | **gRPC** | — | AMQP publish | — | — | JWT HTTP plan limits | — |
+| **ai-service** | JWT validate | — | **gRPC** | — | Redis Stream | — | — | — |
+| **notification-serice** | JWT validate | — | — | — | — | — | — | — |
+| **storage-service** | JWT validate | — | — | — | — | — | Internal HTTP key | — |
+| **payment-service** | — | Rabbit `subscription.expired` | — | — | Rabbit `subscription.expired` | — | — | — |
+| **memap-frontend** | JWT (cookie) | REST/GW | REST/GW | REST/GW | SSE/GW | REST/GW | REST/GW | **WebSocket** |

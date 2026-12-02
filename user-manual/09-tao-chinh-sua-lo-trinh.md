@@ -311,6 +311,12 @@ Nhấn ✏️ → **Edit Info modal** cho phép cập nhật:
 
 ---
 
+## Nhân bản lộ trình
+
+Từ trang xem lộ trình, giáo viên có quyền chỉnh sửa có thể chọn **Nhân bản** và nhập tên cho bản mới. Bạn có thể lấy nội dung từ **Published hiện hành** hoặc **Draft đã lưu**. Khi chọn Draft, hệ thống dùng đúng checkpoint đã xác nhận; nếu Draft vừa thay đổi, hãy tải lại rồi thử lại.
+
+Bản sao có ID và Draft độc lập, còn Published ban đầu để trống. Hãy mở bản sao, rà soát nội dung rồi chủ động **Publish** khi muốn học sinh sử dụng. Lớp được phân bổ, placement riêng, tiến độ, lượt làm và bài nộp không đi theo bản sao. Tài liệu giữ nguyên `fileId` và dùng chung file bytes với quyền tham chiếu riêng cho roadmap mới.
+
 ## 9. Quản Lý Quyền Truy Cập (Chia Sẻ)
 
 Nhấn nút **Chia sẻ** trên header để mở cửa sổ quản lý quyền.
@@ -364,9 +370,31 @@ Nhiều người cùng chỉnh sửa một lộ trình **đồng thời**:
 - **Conflict-free**: Dùng thuật toán **CRDT (Yjs)** — không xảy ra xung đột khi nhiều người cùng sửa
 - **Voice chat**: Bật mic 🔊 để nói chuyện trực tiếp với người cùng chỉnh sửa (WebRTC, không cần phần mềm ngoài)
 
+## 11. Gắn hoạt động học vào node
+
+1. Mở Draft trong editor và chọn node chủ đề.
+2. Mở **Edit content**. Ở phần **Learning activities**, chờ node xuất hiện trong Draft đã lưu. Nếu trạng thái còn chờ checkpoint, đợi đồng bộ xong rồi chọn **Refresh Draft**.
+3. Chọn Quiz, Assignment hoặc Flashcard đã lưu trong thư viện để gắn vào node; hoặc tạo hoạt động mới ngay tại đây.
+4. Sau khi tạo và gắn thành công, chọn có lưu asset vào thư viện để dùng lại hay không. Từ chối hoặc đóng hộp thoại vẫn giữ hoạt động tại node; có thể bật lại trong Content Library sau.
+5. Quiz và Flashcard mở trang biên tập nội dung tương ứng sau khi tạo. Draft chỉ được người học sử dụng sau khi giáo viên Publish.
+
+Khi tạo Quiz từ menu **Create Quiz** trên trang roadmap, trước tiên chọn một node có trong Draft đã lưu. Không tạo Quiz cấp roadmap. Để giao riêng một lớp, mở allocation của lớp, chọn node thuộc Published hiện hành rồi tạo hoặc gắn hoạt động tại phần hoạt động của lớp.
+
+Trong panel lớp, chọn đúng allocation và node Published trước khi thêm bài; dòng preview nêu rõ lớp bị tác động. Placement lớp không sửa Draft/Published dùng chung và học sinh lớp khác không nhận activity riêng đó.
+
+### Tạo asset tại Content Library và gắn sau
+
+1. Trong **Content Library**, chọn Quiz, Assignment hoặc Flashcard rồi chọn **Create asset**.
+2. Asset tạo trực tiếp trong thư viện được lưu sẵn để dùng lại, nhưng chưa gắn vào roadmap hay lớp nào.
+3. Chọn đích ở phần **Activity destination**: một node của Draft, hoặc một allocation lớp và node thuộc Published hiện hành. Xác nhận **Attach to Draft** hoặc **Assign to class** trên asset cần dùng.
+4. Bài tạo ngay tại node/lớp được lưu trước khi hỏi có thêm vào thư viện hay không. Nếu bỏ qua câu hỏi, vẫn có thể mở node hoặc placement lớp và chọn **Add to library** sau.
+5. **Remove from library** chỉ gỡ asset khỏi tìm kiếm để gắn mới; các node, placement và evidence đã có không bị xóa.
+
+Activity legacy có nhãn **Legacy · unplaced** trong phần vị trí sử dụng. Chọn node đích rồi dùng **Attach to selected node** để tạo một tham chiếu mới cùng asset; record legacy và bài làm cũ được giữ nguyên.
+
 ---
 
-## 11. Phím Tắt Tổng Hợp
+## 12. Phím Tắt Tổng Hợp
 
 | Phím tắt | Chức năng |
 |----------|-----------|

@@ -1,992 +1,115 @@
-# Payment Service API Documentation
+# Payment Service API
 
-## Base URL
+Tài liệu này phản ánh controller hiện hành trong `payment-service`. Base trực tiếp là `http://localhost:8087/payment`; qua API Gateway là `http://localhost:8090/payment`. OpenAPI runtime tại `/api-docs` là nguồn kiểm tra schema chính xác.
 
-```
-http://localhost:8087/payment
-```
+## Xác thực và response
 
-## Authentication
+- API người dùng yêu cầu `Authorization: Bearer <JWT>`. `userId` lấy từ JWT subject, không nhận tùy ý từ client.
+- Catalog `GET /api/v1/subscriptions/plans`, `GET /api/v1/credits/packages` và `POST /webhooks/payos` được phép truy cập công khai. Webhook phải vượt qua kiểm tra signature PayOS.
+- `/api/v1/internal/**` chỉ dành cho service-to-service, yêu cầu `X-Internal-Api-Key`; Gateway từ chối mọi request ngoài vào prefix này.
+- Các API JSON trả envelope `{ "code": 1000, "data": ... }`; webhook có response riêng.
+- Order/history/balance truy xuất theo owner. Tạo order yêu cầu `Idempotency-Key`; giá, credit và kỳ hạn chỉ do catalog server quyết định.
 
-All endpoints (except webhooks) require JWT authentication via Keycloak. The Payment Service validates JWT tokens issued by Keycloak using the OAuth2 Resource Server pattern.
+## Catalog và quyền lợi
 
-### Token Sources
+| Method | Path | Auth | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/v1/subscriptions/plans` | Public | Catalog gói FREE/PRO/PREMIUM active và visible, giá VND; tier chưa được cấu hình đầy đủ không xuất hiện |
+| GET | `/api/v1/credits/packages` | Public | Credit package active và visible, giá VND |
+| GET | `/api/v1/subscriptions/current` | JWT | Gói hiện tại và kỳ quyền lợi |
+| GET | `/api/v1/subscriptions/current/plan-limits` | JWT | Effective plan limits và usage theo kỳ của JWT subject |
+| POST | `/api/v1/subscriptions/subscribe` | JWT | Tạo order PRO period, trả checkout URL |
+| PUT | `/api/v1/subscriptions/change` | JWT | Yêu cầu đổi sang plan được hỗ trợ |
+| POST | `/api/v1/subscriptions/cancel` | JWT | Từ chối gia hạn kỳ tiếp theo |
+| GET | `/api/v1/subscriptions/reminder` | JWT | Đọc panel nhắc thanh toán từ server |
+| POST | `/api/v1/subscriptions/reminder/snooze` | JWT | Nhắc lại theo thời điểm do server lưu |
+| POST | `/api/v1/subscriptions/reminder/decline` | JWT | Đánh dấu không gia hạn kỳ tiếp theo |
 
-Include the access token via one of the following methods:
+`ENTERPRISE` không được công khai trong catalog hiện hành. Chưa có admin catalog API; giá/package phải được cấu hình phía backend. FREE cấp 50 credit theo tháng `Asia/Ho_Chi_Minh`; PRO cấp credit sau khi payment của kỳ được xác nhận. Cả hai loại credit theo kỳ đều hết hạn, không cộng dồn.
 
-**1. Authorization Header (Recommended):**
+## Payment orders và history
 
-```
-Authorization: Bearer {access_token}
-```
+| Method | Path | Auth | Mô tả |
+| --- | --- | --- | --- |
+| POST | `/api/v1/payment-orders` | JWT | Tạo order `PRO_PERIOD` hoặc `CREDIT_TOP_UP` từ product code |
+| GET | `/api/v1/payment-orders/{orderId}` | JWT, owner | Đọc trạng thái order |
+| GET | `/api/v1/payment-orders/by-order-code/{orderCode}` | JWT, owner | Đọc order sau PayOS redirect |
+| POST | `/api/v1/payment-orders/{orderId}/cancel` | JWT, owner | Hủy order còn pending |
+| GET | `/api/v1/payments/history` | JWT | Lịch sử payment dạng DTO owner-only, phân trang |
+| GET | `/api/v1/subscriptions/upgrade-quote?planCode=...` | JWT | Báo giá khấu trừ ba loại quyền lợi chưa dùng, chưa giữ chỗ |
 
-**2. HTTP-only Cookie:**
-
-```
-Cookie: token={access_token}
-```
-
-**3. Bear Header (Swagger/Testing):**
-
-```
-Bear: {access_token}
-```
-
-### Keycloak Integration Flow
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────────┐     ┌─────────────┐
-│   Client    │     │  Keycloak   │     │ Payment Service │     │   Stripe    │
-└──────┬──────┘     └──────┬──────┘     └────────┬────────┘     └──────┬──────┘
-       │                   │                     │                     │
-       │ 1. Login Request  │                     │                     │
-       │──────────────────>│                     │                     │
-       │                   │                     │                     │
-       │ 2. JWT Token      │                     │                     │
-       │<──────────────────│                     │                     │
-       │                   │                     │                     │
-       │ 3. API Request + JWT Token              │                     │
-       │────────────────────────────────────────>│                     │
-       │                   │                     │                     │
-       │                   │ 4. Validate Token   │                     │
-       │                   │<────────────────────│                     │
-       │                   │                     │                     │
-       │                   │ 5. Token Valid +    │                     │
-       │                   │    User Info/Roles  │                     │
-       │                   │────────────────────>│                     │
-       │                   │                     │                     │
-       │                   │                     │ 6. Process Payment  │
-       │                   │                     │────────────────────>│
-       │                   │                     │                     │
-       │                   │                     │ 7. Payment Result   │
-       │                   │                     │<────────────────────│
-       │                   │                     │                     │
-       │ 8. Response       │                     │                     │
-       │<────────────────────────────────────────│                     │
-       │                   │                     │                     │
-```
-
-### Token Claims
-
-The JWT token from Keycloak includes the following claims used by Payment Service:
-
-| Claim                | Description       | Usage                          |
-| -------------------- | ----------------- | ------------------------------ |
-| `sub`                | Subject (User ID) | Identify user's credit account |
-| `email`              | User's email      | Stripe customer creation       |
-| `preferred_username` | Username          | Display and logging            |
-| `realm_access.roles` | Realm roles       | Authorization checks           |
-| `resource_access`    | Client roles      | Service-specific permissions   |
-
-### Role-Based Access
-
-| Role    | Permissions                                                         |
-| ------- | ------------------------------------------------------------------- |
-| `USER`  | View balance, history, purchase credits, manage subscription        |
-| `ADMIN` | All user permissions + manage all accounts, refunds, manual credits |
-
----
-
-## Endpoints
-
-### Credit Account
-
-#### Get Credit Balance
-
-Get the current user's credit account information.
-
-```http
-GET /payment/credits/balance
-Authorization: Bearer {token}
-```
-
-**Response (200 OK):**
+Create request body:
 
 ```json
 {
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "accountId": "550e8400-e29b-41d4-a716-446655440000",
-    "userId": "user_123",
-    "balance": 450,
-    "lifetimeEarned": 1000,
-    "lifetimeSpent": 550,
-    "subscription": {
-      "plan": "PRO",
-      "status": "ACTIVE",
-      "monthlyCredits": 500,
-      "creditsUsedThisMonth": 150,
-      "periodEnd": "2026-02-28T23:59:59Z"
-    }
-  }
+  "orderType": "PLAN_UPGRADE",
+  "productCode": "PREMIUM_MONTHLY"
 }
 ```
 
-**Error Response (401 Unauthorized):**
+Headers: `Authorization: Bearer ...`, `Idempotency-Key: <stable-request-key>`. Không gửi amount hoặc credit từ client. Response order chứa snapshot sản phẩm, amount VND, trạng thái và checkout URL; response không chứa API key hoặc raw webhook payload.
+
+Order types: `PRO_PERIOD`, `PLAN_UPGRADE`, `CREDIT_TOP_UP`. Upgrade order chứa snapshot giá niêm yết, tiền khấu trừ, giá trị chuyển tiếp và `sourcePeriodId`; `amountVnd` là số tiền thực tế gửi sang PayOS. Order states: `PENDING`, `PAID`, `FULFILLED`, `CANCELLED`, `EXPIRED`, `REVIEW_REQUIRED`. `PAID` do callback đã xác minh hoặc reconciliation backend ghi nhận. Query parameters trên return URL không được xem là bằng chứng thanh toán. Webhook và reconciliation dùng cùng fulfillment logic idempotent.
+
+## Credits
+
+| Method | Path | Auth | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/v1/credits/balance` | JWT | Tổng balance khả dụng và breakdown FREE/PRO/PURCHASE |
+| GET | `/api/v1/credits/history` | JWT | Ledger và allocations của JWT subject |
+| POST | `/api/v1/internal/credits/consume` | Internal API key | Consume credit cho service đã xác thực |
+
+History hỗ trợ query `type`, `featureType`, `from`, `to`, `page`, `size`, `sort`. Một usage có thể tạo nhiều allocation records nếu balance cần lấy từ nhiều grant. Debit ưu tiên nguồn quyền lợi hiện tại trước, rồi credit PURCHASE; purchase credit không hết hạn và vẫn còn khi đổi gói.
+
+Consume request:
 
 ```json
 {
-  "code": 7001,
-  "message": "Authentication required",
-  "result": null
+  "userId": "keycloak-subject",
+  "featureType": "AI_GENERATION",
+  "amount": 10,
+  "referenceId": "globally-unique-operation-id",
+  "description": "Generate a roadmap"
 }
 ```
 
----
+Caller phải là service-to-service và có shared key. `referenceId` được dùng toàn hệ thống; replay cùng fingerprint trả kết quả đã ghi, reuse với nội dung khác bị conflict.
 
-#### Get Credit History
+## Internal entitlement API
 
-Retrieve credit transaction history with pagination.
+| Method | Path | Auth | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/v1/internal/subscriptions/plan-limits-for-user?userId=...` | Internal API key | Trả plan hiện hành, snapshot `periodId`, quota và usage |
+| POST | `/api/v1/internal/subscriptions/periods/{periodId}/usage/{reserve|commit|release}` | Internal API key | Idempotent giữ chỗ, chốt hoặc giải phóng lượt Roadmap/upload theo `operationId` |
 
-```http
-GET /payment/credits/history?page=0&size=20&type=USAGE
-Authorization: Bearer {token}
-```
+Roadmap/storage services gọi endpoint này để enforce quota. Khi vượt quota, dữ liệu hiện có vẫn đọc/xóa được nhưng các mutation làm tăng usage bị từ chối. Internal endpoint không được proxy công khai qua Gateway.
 
-**Query Parameters:**
+## Quota kỳ và nâng cấp (contract v2)
 
-| Parameter | Type   | Default | Description                                    |
-| --------- | ------ | ------- | ---------------------------------------------- |
-| page      | int    | 0       | Page number (0-indexed)                        |
-| size      | int    | 20      | Items per page (max 100)                       |
-| type      | string | -       | Filter by type: PURCHASE, USAGE, REFUND, BONUS |
-| startDate | string | -       | Filter from date (ISO 8601)                    |
-| endDate   | string | -       | Filter to date (ISO 8601)                      |
+- `periodId` định danh kỳ entitlement do payment-service cấp. Effective limits trả `periodId`, thời gian kỳ, `uploadBytesPerPeriod`, `maxRoadmaps`, usage counters và cờ `periodSnapshot` để phân biệt dữ liệu legacy.
+- `GET /api/v1/subscriptions/upgrade-quote?planCode=...` trả giá niêm yết, phần khấu trừ riêng theo Credit/upload/Roadmap, tổng giá trị chuyển và số tiền phải trả. Quote chưa giữ chỗ; order sẽ tính và snapshot lại khi bắt đầu checkout.
+- Checkout `PLAN_UPGRADE` giữ phần quyền lợi subscription bằng `reservedUpgradeOrderId` trên snapshot kỳ hiện tại trong 30 phút. Trong thời gian giữ chỗ, quota usage API từ Roadmap/Storage và debit Credit bỏ qua nguồn Credit PRO bị giữ. Link PayOS chỉ được tạo sau khi giữ chỗ kỳ thành công.
+- Mỗi kỳ entitlement có optimistic versioning để hai lần reserve đồng thời không cùng ghi đè quota/hold. Dữ liệu legacy không có snapshot vẫn trả `periodSnapshot=false` và không được định giá lại từ tổng tài nguyên hiện còn.
+- Roadmap-service giữ lượt trước khi tạo, chốt sau khi lưu Roadmap/draft và giải phóng khi thao tác lỗi; xóa Roadmap không hoàn lượt. Đếm theo `creationPeriodId`, không theo tổng tài nguyên còn tồn tại.
+- Storage-service giữ dung lượng mới theo kỳ ở Payment và ghi sổ `periodUploadedBytes` riêng. Xóa file giảm `totalStoredBytes` nhưng không hoàn quota upload của kỳ. Reference không sao chép byte vật lý không tăng bộ đếm.
+- Giới hạn tổng dung lượng lưu trữ cấu hình qua `STORAGE_MAX_TOTAL_BYTES`; giá trị mặc định `0` tắt giới hạn này. Quota upload theo kỳ vẫn hoạt động độc lập.
+- Internal mutation API xác thực `X-Internal-Api-Key`, kiểm tra chủ sở hữu, kỳ, quota và trạng thái idempotency `operationId`. Gateway chặn toàn bộ `/payment/api/v1/internal/**`.
+- Snapshot giá/quota/tỷ trọng được lưu tại kỳ và không thay đổi theo catalog. Không backfill usage lịch sử bằng cách suy ra từ tổng roadmap hoặc file đang tồn tại.
 
-**Response (200 OK):**
+`periodSnapshot=false` báo dữ liệu subscription legacy không có snapshot kỳ; consumer dùng fallback tương thích và không suy ra usage lịch sử từ tài nguyên đang tồn tại.
 
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "content": [
-      {
-        "id": "txn_001",
-        "type": "USAGE",
-        "amount": -10,
-        "featureType": "AI_ROADMAP_GENERATION",
-        "description": "Generated roadmap: Java Backend Developer",
-        "createdAt": "2026-01-31T10:30:00Z"
-      },
-      {
-        "id": "txn_002",
-        "type": "PURCHASE",
-        "amount": 500,
-        "featureType": null,
-        "description": "Purchased Basic package",
-        "referenceId": "pi_3abc123",
-        "createdAt": "2026-01-30T15:00:00Z"
-      }
-    ],
-    "totalElements": 45,
-    "totalPages": 3,
-    "page": 0,
-    "size": 20
-  }
-}
-```
+## PayOS webhook
 
----
+`POST /webhooks/payos` nhận callback do PayOS gửi (qua Gateway tại `/payment/webhooks/payos`). Endpoint không yêu cầu JWT nhưng kiểm tra signature bằng `PAYOS_CHECKSUM_KEY`. Backend đối chiếu `orderCode`, amount và order state, lưu payload hash/audit metadata, rồi mới ghi nhận payment và cấp đúng quyền lợi một lần. Sai signature, order không tồn tại hoặc amount mismatch không cấp quyền lợi.
 
-#### Check Feature Availability
+PayOS return/cancel URL chỉ dùng điều hướng giao diện. Frontend poll endpoint owner-scoped để hiển thị trạng thái; không cập nhật subscription hoặc credit từ query string.
 
-Check if user has enough credits for a specific feature.
+## Nhận webhook PayOS qua ngrok khi phát triển local
 
-```http
-POST /payment/credits/check
-Authorization: Bearer {token}
-Content-Type: application/json
+Chỉ public cổng `8090` của API Gateway. Frontend vẫn chạy local. Chạy `ngrok http 8090`, sau đó đăng ký URL HTTPS do ngrok cấp với PayOS theo đường dẫn `/payment/webhooks/payos` (ví dụ `https://<ngrok-domain>/payment/webhooks/payos`). Gateway chuyển tiếp webhook tới payment-service. Nếu URL ngrok thay đổi, cập nhật webhook URL trong cấu hình PayOS trước khi thử thanh toán.
 
-{
-  "featureType": "AI_ROADMAP_GENERATION",
-  "quantity": 1
-}
-```
+Giữ URL quay về giao diện local theo cấu hình frontend; không đưa callback PayOS qua frontend. Dùng PayOS dashboard và order status API để đối chiếu callback. Không ghi `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` hoặc internal API key vào tài liệu, log hay URL public.
 
-**Request Body:**
+## Ngoài phạm vi
 
-| Field       | Type   | Required | Description                 |
-| ----------- | ------ | -------- | --------------------------- |
-| featureType | string | Yes      | Feature to check            |
-| quantity    | int    | No       | Number of uses (default: 1) |
-
-**Feature Types:**
-
-| Feature Type          | Credit Cost |
-| --------------------- | ----------- |
-| AI_ROADMAP_GENERATION | 10          |
-| AI_NODE_SUMMARY       | 2           |
-| AI_QUIZ_GENERATION    | 5           |
-| AI_QA_CHAT            | 3           |
-| STORAGE_100MB         | 5           |
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "available": true,
-    "currentBalance": 450,
-    "requiredCredits": 10,
-    "remainingAfter": 440
-  }
-}
-```
-
-**Response (200 OK - Insufficient Credits):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "available": false,
-    "currentBalance": 5,
-    "requiredCredits": 10,
-    "remainingAfter": -5,
-    "suggestedPackage": {
-      "name": "Starter",
-      "credits": 100,
-      "price": 4.99
-    }
-  }
-}
-```
-
----
-
-#### Consume Credits
-
-Deduct credits for feature usage (Internal API - called by other services).
-
-```http
-POST /payment/credits/consume
-Authorization: Bearer {service_token}
-Content-Type: application/json
-
-{
-  "userId": "user_123",
-  "featureType": "AI_ROADMAP_GENERATION",
-  "quantity": 1,
-  "description": "Generated roadmap: Java Backend Developer",
-  "referenceId": "roadmap_456"
-}
-```
-
-**Request Body:**
-
-| Field       | Type   | Required | Description                 |
-| ----------- | ------ | -------- | --------------------------- |
-| userId      | string | Yes      | User ID to charge           |
-| featureType | string | Yes      | Feature being used          |
-| quantity    | int    | No       | Number of uses (default: 1) |
-| description | string | No       | Transaction description     |
-| referenceId | string | No       | External reference ID       |
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Credits consumed successfully",
-  "result": {
-    "transactionId": "txn_789",
-    "creditsConsumed": 10,
-    "newBalance": 440
-  }
-}
-```
-
-**Error Response (402 Payment Required):**
-
-```json
-{
-  "code": 7010,
-  "message": "Insufficient credits",
-  "result": {
-    "currentBalance": 5,
-    "requiredCredits": 10
-  }
-}
-```
-
----
-
-### Credit Packages
-
-#### Get Available Packages
-
-List all credit packages available for purchase.
-
-```http
-GET /payment/packages
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": [
-    {
-      "id": "pkg_starter",
-      "name": "Starter",
-      "credits": 100,
-      "price": 4.99,
-      "currency": "USD",
-      "bonus": 0,
-      "popular": false
-    },
-    {
-      "id": "pkg_basic",
-      "name": "Basic",
-      "credits": 500,
-      "bonusCredits": 50,
-      "totalCredits": 550,
-      "price": 19.99,
-      "currency": "USD",
-      "bonus": 10,
-      "popular": true
-    },
-    {
-      "id": "pkg_pro",
-      "name": "Pro",
-      "credits": 1500,
-      "bonusCredits": 300,
-      "totalCredits": 1800,
-      "price": 49.99,
-      "currency": "USD",
-      "bonus": 20,
-      "popular": false
-    },
-    {
-      "id": "pkg_enterprise",
-      "name": "Enterprise",
-      "credits": 5000,
-      "bonusCredits": 1500,
-      "totalCredits": 6500,
-      "price": 149.99,
-      "currency": "USD",
-      "bonus": 30,
-      "popular": false
-    }
-  ]
-}
-```
-
----
-
-#### Purchase Credits
-
-Create a Stripe checkout session for credit purchase.
-
-```http
-POST /payment/packages/purchase
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "packageId": "pkg_basic",
-  "successUrl": "https://memap.com/payment/success",
-  "cancelUrl": "https://memap.com/payment/cancel"
-}
-```
-
-**Request Body:**
-
-| Field      | Type   | Required | Description             |
-| ---------- | ------ | -------- | ----------------------- |
-| packageId  | string | Yes      | Package ID to purchase  |
-| successUrl | string | Yes      | Redirect URL on success |
-| cancelUrl  | string | Yes      | Redirect URL on cancel  |
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Checkout session created",
-  "result": {
-    "sessionId": "cs_test_abc123",
-    "checkoutUrl": "https://checkout.stripe.com/pay/cs_test_abc123",
-    "expiresAt": "2026-01-31T12:30:00Z"
-  }
-}
-```
-
----
-
-### Subscriptions
-
-#### Get Subscription Plans
-
-List available subscription plans.
-
-```http
-GET /payment/subscriptions/plans
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": [
-    {
-      "id": "plan_free",
-      "name": "Free",
-      "price": 0,
-      "currency": "USD",
-      "interval": "month",
-      "features": {
-        "monthlyCredits": 50,
-        "storageGB": 0.1,
-        "aiGenerationsPerMonth": 3,
-        "support": "community"
-      }
-    },
-    {
-      "id": "plan_pro",
-      "name": "Pro",
-      "price": 9.99,
-      "currency": "USD",
-      "interval": "month",
-      "stripePriceId": "price_pro_monthly",
-      "features": {
-        "monthlyCredits": 500,
-        "storageGB": 1,
-        "aiGenerationsPerMonth": 50,
-        "support": "priority",
-        "analytics": true
-      },
-      "popular": true
-    },
-    {
-      "id": "plan_enterprise",
-      "name": "Enterprise",
-      "price": 29.99,
-      "currency": "USD",
-      "interval": "month",
-      "stripePriceId": "price_enterprise_monthly",
-      "features": {
-        "monthlyCredits": 2000,
-        "storageGB": 10,
-        "aiGenerationsPerMonth": -1,
-        "support": "dedicated",
-        "analytics": true,
-        "customIntegrations": true
-      }
-    }
-  ]
-}
-```
-
----
-
-#### Get Current Subscription
-
-Get user's current subscription details.
-
-```http
-GET /payment/subscriptions/current
-Authorization: Bearer {token}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "id": "sub_123",
-    "plan": {
-      "id": "plan_pro",
-      "name": "Pro",
-      "price": 9.99
-    },
-    "status": "ACTIVE",
-    "currentPeriodStart": "2026-01-01T00:00:00Z",
-    "currentPeriodEnd": "2026-02-01T00:00:00Z",
-    "cancelAtPeriodEnd": false,
-    "usage": {
-      "creditsUsed": 150,
-      "creditsRemaining": 350,
-      "storageUsedMB": 256,
-      "storageLimitMB": 1024,
-      "aiGenerationsUsed": 12,
-      "aiGenerationsLimit": 50
-    }
-  }
-}
-```
-
----
-
-#### Subscribe to Plan
-
-Create a subscription checkout session.
-
-```http
-POST /payment/subscriptions/subscribe
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "planId": "plan_pro",
-  "successUrl": "https://memap.com/subscription/success",
-  "cancelUrl": "https://memap.com/subscription/cancel"
-}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Subscription checkout created",
-  "result": {
-    "sessionId": "cs_test_sub123",
-    "checkoutUrl": "https://checkout.stripe.com/pay/cs_test_sub123"
-  }
-}
-```
-
----
-
-#### Change Subscription Plan
-
-Upgrade or downgrade subscription.
-
-```http
-PUT /payment/subscriptions/change
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "newPlanId": "plan_enterprise"
-}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Subscription updated successfully",
-  "result": {
-    "previousPlan": "Pro",
-    "newPlan": "Enterprise",
-    "effectiveDate": "2026-02-01T00:00:00Z",
-    "proratedAmount": 15.5
-  }
-}
-```
-
----
-
-#### Cancel Subscription
-
-Cancel subscription at period end.
-
-```http
-POST /payment/subscriptions/cancel
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "reason": "Too expensive",
-  "feedback": "Would use again if price was lower"
-}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Subscription will be cancelled at period end",
-  "result": {
-    "cancellationDate": "2026-02-01T00:00:00Z",
-    "accessUntil": "2026-02-01T00:00:00Z"
-  }
-}
-```
-
----
-
-### Payment History
-
-#### Get Payment History
-
-Retrieve user's payment history.
-
-```http
-GET /payment/history?page=0&size=10
-Authorization: Bearer {token}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "content": [
-      {
-        "id": "pay_001",
-        "stripePaymentId": "pi_3abc123",
-        "amount": 19.99,
-        "currency": "USD",
-        "status": "COMPLETED",
-        "description": "Basic credit package (550 credits)",
-        "paymentMethod": "card",
-        "cardLast4": "4242",
-        "cardBrand": "visa",
-        "createdAt": "2026-01-30T15:00:00Z",
-        "receiptUrl": "https://pay.stripe.com/receipts/..."
-      },
-      {
-        "id": "pay_002",
-        "stripePaymentId": "in_xyz789",
-        "amount": 9.99,
-        "currency": "USD",
-        "status": "COMPLETED",
-        "description": "Pro subscription - January 2026",
-        "paymentMethod": "card",
-        "cardLast4": "4242",
-        "cardBrand": "visa",
-        "createdAt": "2026-01-01T00:00:00Z",
-        "invoiceUrl": "https://pay.stripe.com/invoice/..."
-      }
-    ],
-    "totalElements": 12,
-    "totalPages": 2,
-    "page": 0,
-    "size": 10
-  }
-}
-```
-
----
-
-#### Get Invoice
-
-Get specific invoice/receipt details.
-
-```http
-GET /payment/invoices/{invoiceId}
-Authorization: Bearer {token}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "id": "inv_001",
-    "number": "INV-2026-0001",
-    "status": "PAID",
-    "amount": 19.99,
-    "currency": "USD",
-    "items": [
-      {
-        "description": "Basic Credit Package",
-        "quantity": 1,
-        "unitPrice": 19.99,
-        "amount": 19.99
-      }
-    ],
-    "subtotal": 19.99,
-    "tax": 0,
-    "total": 19.99,
-    "paidAt": "2026-01-30T15:00:00Z",
-    "receiptUrl": "https://pay.stripe.com/receipts/...",
-    "pdfUrl": "https://pay.stripe.com/invoice/pdf/..."
-  }
-}
-```
-
----
-
-### Stripe Webhooks
-
-#### Handle Stripe Webhook
-
-Endpoint for Stripe webhook events. **No authentication required** - verified by Stripe signature.
-
-```http
-POST /payment/webhooks/stripe
-Content-Type: application/json
-Stripe-Signature: t=xxx,v1=xxx
-
-{raw event body}
-```
-
-**Handled Events:**
-
-| Event                         | Action                             |
-| ----------------------------- | ---------------------------------- |
-| checkout.session.completed    | Credit credits to user account     |
-| payment_intent.succeeded      | Log successful payment             |
-| payment_intent.payment_failed | Log failed payment, notify user    |
-| customer.subscription.created | Activate subscription              |
-| customer.subscription.updated | Update subscription status         |
-| customer.subscription.deleted | Cancel subscription                |
-| invoice.payment_succeeded     | Log subscription payment           |
-| invoice.payment_failed        | Handle failed subscription payment |
-
-**Response (200 OK):**
-
-```json
-{
-  "received": true
-}
-```
-
----
-
-### Storage Management
-
-#### Get Storage Usage
-
-Get user's current storage usage and limits.
-
-```http
-GET /payment/storage/usage
-Authorization: Bearer {token}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Success",
-  "result": {
-    "usedBytes": 268435456,
-    "usedMB": 256,
-    "limitBytes": 1073741824,
-    "limitMB": 1024,
-    "percentUsed": 25,
-    "canUpgrade": true,
-    "upgradeOptions": [
-      {
-        "additionalMB": 500,
-        "creditsCost": 25
-      },
-      {
-        "additionalMB": 1000,
-        "creditsCost": 45
-      }
-    ]
-  }
-}
-```
-
----
-
-#### Purchase Additional Storage
-
-Purchase extra storage using credits.
-
-```http
-POST /payment/storage/purchase
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "additionalMB": 500
-}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "code": 0,
-  "message": "Storage upgraded successfully",
-  "result": {
-    "creditsCharged": 25,
-    "newStorageLimitMB": 1524,
-    "newBalance": 425
-  }
-}
-```
-
----
-
-## Error Codes
-
-| Code | HTTP Status | Description                   |
-| ---- | ----------- | ----------------------------- |
-| 7001 | 401         | Authentication required       |
-| 7002 | 403         | Access denied                 |
-| 7010 | 402         | Insufficient credits          |
-| 7011 | 400         | Invalid package ID            |
-| 7012 | 400         | Invalid plan ID               |
-| 7020 | 400         | Payment failed                |
-| 7021 | 400         | Invalid payment method        |
-| 7022 | 400         | Card declined                 |
-| 7030 | 400         | Subscription not found        |
-| 7031 | 400         | Already subscribed            |
-| 7032 | 400         | Cannot downgrade during trial |
-| 7040 | 400         | Invalid webhook signature     |
-| 7050 | 400         | Storage limit exceeded        |
-| 7099 | 500         | Payment service error         |
-
----
-
-## Data Models
-
-### CreditAccount
-
-```typescript
-interface CreditAccount {
-  accountId: string;
-  userId: string;
-  balance: number;
-  lifetimeEarned: number;
-  lifetimeSpent: number;
-  createdAt: string;
-  updatedAt: string;
-}
-```
-
-### CreditTransaction
-
-```typescript
-interface CreditTransaction {
-  id: string;
-  type: 'PURCHASE' | 'USAGE' | 'REFUND' | 'BONUS';
-  amount: number;
-  featureType?: string;
-  description?: string;
-  referenceId?: string;
-  createdAt: string;
-}
-```
-
-### Subscription
-
-```typescript
-interface Subscription {
-  id: string;
-  plan: SubscriptionPlan;
-  status: 'ACTIVE' | 'CANCELLED' | 'PAST_DUE' | 'TRIALING';
-  currentPeriodStart: string;
-  currentPeriodEnd: string;
-  cancelAtPeriodEnd: boolean;
-  usage: SubscriptionUsage;
-}
-```
-
-### SubscriptionPlan
-
-```typescript
-interface SubscriptionPlan {
-  id: string;
-  name: string;
-  price: number;
-  currency: string;
-  interval: 'month' | 'year';
-  features: PlanFeatures;
-}
-```
-
-### PaymentRecord
-
-```typescript
-interface PaymentRecord {
-  id: string;
-  stripePaymentId: string;
-  amount: number;
-  currency: string;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
-  description: string;
-  paymentMethod: string;
-  createdAt: string;
-  receiptUrl?: string;
-}
-```
-
----
-
-## Rate Limiting
-
-| Endpoint Category  | Rate Limit           |
-| ------------------ | -------------------- |
-| Read endpoints     | 100 requests/minute  |
-| Purchase endpoints | 10 requests/minute   |
-| Webhook endpoint   | 1000 requests/minute |
-
----
-
-## Examples
-
-### Complete Credit Purchase Flow
-
-**1. Get available packages:**
-
-```bash
-curl -X GET http://localhost:8087/payment/packages
-```
-
-**2. Create checkout session:**
-
-```bash
-curl -X POST http://localhost:8087/payment/packages/purchase \
-  -H "Authorization: Bearer {token}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "packageId": "pkg_basic",
-    "successUrl": "https://memap.com/payment/success",
-    "cancelUrl": "https://memap.com/payment/cancel"
-  }'
-```
-
-**3. Redirect user to checkoutUrl**
-
-**4. After successful payment, check balance:**
-
-```bash
-curl -X GET http://localhost:8087/payment/credits/balance \
-  -H "Authorization: Bearer {token}"
-```
-
-### Check and Consume Credits (Service-to-Service)
-
-**1. Check availability:**
-
-```bash
-curl -X POST http://localhost:8087/payment/credits/check \
-  -H "Authorization: Bearer {token}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "featureType": "AI_ROADMAP_GENERATION",
-    "quantity": 1
-  }'
-```
-
-**2. If available, consume credits:**
-
-```bash
-curl -X POST http://localhost:8087/payment/credits/consume \
-  -H "Authorization: Bearer {service_token}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "userId": "user_123",
-    "featureType": "AI_ROADMAP_GENERATION",
-    "quantity": 1,
-    "description": "Generated roadmap: Java Backend"
-  }'
-```
+Không có PayOS pay-out, refund API, auto-renew/thu tiền định kỳ, Enterprise catalog hoặc admin UI/API sửa giá. Refund hiện được thao tác thủ công.

@@ -1,116 +1,25 @@
 # Payment Service
 
-## Overview
+Payment Service quản lý credit, catalog FREE/PRO, payment order và entitlement của StudyMap. Thanh toán dùng PayOS payment link ở môi trường **live** và tiền tệ VND. Service không dùng sandbox, không tự động gia hạn, không cung cấp pay-out hoặc refund API; hoàn tiền thủ công. Enterprise và admin catalog UI/API tạm thời không có.
 
-The Payment Service is a **Spring Boot 3.x + MongoDB** microservice that handles monetization for the MeMap platform — credit accounts, subscription plans, and Stripe payment integration.
+## Thành phần chính
 
-## Key Features
+- Spring Boot 3.5, Java 21, MongoDB replica set, Redis/Caffeine, RabbitMQ và Keycloak JWT.
+- PayOS hosted checkout, webhook signature validation và backend reconciliation.
+- Transactional outbox cho event sau khi order/payment/credit entitlement commit.
+- Ba credit grant riêng: FREE, PRO, PURCHASE; API balance có thể tổng hợp thành một số dư.
 
-- **Credit Management**: Per-user credit balance and transaction ledger (purchase, usage, refund, bonus)
-- **Stripe Integration**: Checkout sessions, customer mapping, webhook ingestion with signature verification
-- **Subscription Plans**: Free / Pro / Enterprise tiers with monthly credit grants
-- **Usage Metering**: Track AI feature usage, storage, and quiz consumption
-- **Payment History**: Full transaction audit trail
-- **Webhook Idempotency**: Processed event store with 30-day TTL
+## Tài liệu
 
-## Technology Stack
+- [API](API.md): route hiện có, auth, order, webhook và credit contract.
+- [Architecture](ARCHITECTURE.md): ownership, transaction boundary, event và collection.
+- [Implementation](IMPLEMENTATION.md): luồng runtime và vận hành.
+- [Thiết kế database Stripe (tài liệu lịch sử)](STRIPE_DATABASE_DESIGN.md): chỉ để tra cứu thiết kế cũ; không phải schema hiện hành và không được áp dụng cho PayOS.
 
-- **Framework**: Spring Boot 3.x (Java 21)
-- **Database**: MongoDB (database: `payment`, requires replica set for transactions)
-- **Cache**: Caffeine (local, 5s TTL) + Redis (distributed, 60s TTL)
-- **Messaging**: RabbitMQ AMQP (topic exchange: `payment.events`)
-- **Payment**: Stripe Java SDK
-- **Auth**: Keycloak OAuth2 Resource Server
+Nguồn schema/index hiện hành là `payment-service/src/main/resources/db/mongo/database.js` và các persistence documents trong service. File database.js mặc định chỉ in tài liệu, không tạo hoặc sửa collection/index.
 
-## Port & Context Path
+## Cấu hình go-live
 
-- Port: `8087`
-- Context path: `/payment`
-- Health: `GET /payment/actuator/health`
-- API docs: `GET /payment/api-docs`
+Nạp `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` từ secret manager/runtime env; không commit hoặc log giá trị. Cấu hình return/cancel URL, giá PRO và package catalog phía backend trước khi bật thanh toán. Mặc định PRO không active và credit package list rỗng; change này không tạo admin UI/API để sửa catalog.
 
-## API Endpoints
-
-### Credits
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/v1/credits/balance` | Get current user balance |
-| GET | `/api/v1/credits/history` | Get transaction history (paginated) |
-| POST | `/api/v1/credits/consume` | Consume credits (service-to-service) |
-
-### Subscriptions
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/v1/subscriptions/plans` | List all plans |
-| GET | `/api/v1/subscriptions/current` | Get current subscription |
-| POST | `/api/v1/subscriptions/subscribe` | Create subscription checkout |
-| PUT | `/api/v1/subscriptions/change` | Change plan |
-| POST | `/api/v1/subscriptions/cancel` | Cancel subscription |
-
-### Payments & Webhooks
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/v1/payments/history` | Get payment history (paginated) |
-| POST | `/webhooks/stripe` | Stripe webhook endpoint (no auth required) |
-
-## Subscription Plans
-
-| Plan | Monthly Credits | Storage | AI Generations | Price |
-|------|----------------|---------|----------------|-------|
-| FREE | 50 | 1 GB | 5 | $0 |
-| PRO | 500 | 20 GB | 100 | $9.99/mo |
-| ENTERPRISE | 2000 | 100 GB | 500 | $29.99/mo |
-
-## Environment Variables
-
-```env
-MONGO_URI=mongodb://localhost:27017/payment?replicaSet=rs0
-REDIS_HOST=localhost
-REDIS_PORT=6379
-RABBITMQ_HOST=localhost
-RABBITMQ_PORT=5672
-RABBITMQ_USERNAME=admin
-RABBITMQ_PASSWORD=admin
-KEYCLOAK_ISSUER_URI=http://localhost:8080/realms/memap
-KEYCLOAK_JWK_SET_URI=http://localhost:8080/realms/memap/protocol/openid-connect/certs
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-```
-
-## Run Locally
-
-```bash
-cp .env.example .env
-# Fill in .env values — MongoDB must run as replica set
-./mvnw spring-boot:run
-```
-
-## Test
-
-```bash
-./mvnw test
-```
-
-## MongoDB Collections
-
-| Collection | Description |
-|------------|-------------|
-| `tbl_credit_accounts` | Per-user credit balance |
-| `tbl_credit_transactions` | Ledger entries |
-| `tbl_subscriptions` | User subscriptions |
-| `tbl_payment_history` | Stripe payment records |
-| `tbl_stripe_customers` | userId → Stripe customerId mapping |
-| `tbl_processed_stripe_events` | Webhook idempotency store (30d TTL) |
-
-## Error Codes (7xxx)
-
-| Code | Description | HTTP Status |
-|------|-------------|-------------|
-| 7000 | Credit account not found | 404 |
-| 7001 | Insufficient credits | 402 |
-| 7002 | Duplicate transaction | 409 |
-| 7011 | Invalid plan | 400 |
-| 7012 | Already subscribed | 409 |
-| 7013 | No active subscription | 404 |
-| 7050 | Invalid Stripe webhook signature | 400 |
-| 7099 | Feature pending | 501 |
+Tạo giao dịch và xác nhận bằng backend webhook/reconciliation, không bằng browser return URL. Chỉ mở luồng live sau khi PayOS account/channel, callback URL và catalog đã được cấu hình phù hợp.

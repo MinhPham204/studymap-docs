@@ -46,7 +46,7 @@ flowchart TB
     Hocuspocus --> MongoDB
     Storage --> MinIO[MinIO]
     AI --> Providers[OpenAI / Tavily]
-    Payment --> Stripe[Stripe]
+    Payment --> PayOS[PayOS live checkout]
 ```
 
 Redis supplies caching, streams, and Pub/Sub. RabbitMQ carries asynchronous integration events. Spring Boot Admin monitors registered services.
@@ -72,7 +72,7 @@ Framework versions come from current service manifests. Ports are local host HTT
 | `roadmap-service` | 8083; gRPC 9083 | Java 21, Spring Boot 3.5.4 | MongoDB `roadmap-db`, Redis | [Roadmap](roadmap-service/README.md) |
 | `roadmap-ai-service` | 8085 | Java 21, Spring Boot 3.4.11, Spring AI 1.1.0 | MongoDB `roadmap-ai-db`, PostgreSQL `profile-db`, Redis | [Roadmap AI](roadmap-ai-service/README.md) |
 | `notification-service` | 8091 | Java 21, Spring Boot 3.5.4 | MongoDB `notification-db`, Redis | [Notification](notification-service/README.md) |
-| `payment-service` | 8087 | Java 21, Spring Boot 3.5.4, Stripe | MongoDB `payment-db`, Redis | [Payment](payment-service/README.md) |
+| `payment-service` | 8087 | Java 21, Spring Boot 3.5.4, PayOS live | MongoDB `payment-db`, Redis | [Payment](payment-service/README.md) |
 | `storage-service` | 8088 | Java 21, Spring Boot 3.5.10 | MongoDB `storage-db`, MinIO; optional local file backend | [Storage](storage-service/README.md) |
 | `hocuspocus-server` | 1234 | Node.js, TypeScript, Hocuspocus 3, Y.js | MongoDB `roadmap-db`, Redis | [Hocuspocus](hocuspocus-server/README.md) |
 | `spring-boot-admin-server` | 8095 | Java 21, Spring Boot 3.5.4, Spring Boot Admin | None | [Source repository](https://github.com/MinhPham204/spring-boot-admin-server/tree/main) |
@@ -93,7 +93,7 @@ This table refers to **StudyMap root** `docker-compose.yml`, plus `docker-compos
 | `profile-db` | `memap-postgres`, `pgvector/pgvector:pg17` | `127.0.0.1:5433` -> 5432 | Profile tables, AI chat, vector embeddings |
 | `redis` | `redis:6.0` | 6382 -> 6379 | Cache, streams, Pub/Sub |
 | `rabbitmq` | `rabbitmq:4.1.6-management-alpine` | 5672; management 15672 | AMQP messaging |
-| `minio` | `minio/minio:latest` | 9000; console 9001 | Object storage |
+| `minio` | `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` | 9000; console 9001 | S3-compatible object storage |
 | `keycloak` (dev override) | `quay.io/keycloak/keycloak:26.8.0` | `127.0.0.1:8080` -> 8080 | Realm `tech_map`, users, clients, roles |
 
 There is **no MySQL service** in the current root stack. Keycloak is added by the development override. The root files do not start the two frontends or n8n.
@@ -123,7 +123,7 @@ These describe schemas, not data backups. Their execution behavior differs: read
 
 Use the **StudyMap checkout**, with service submodules initialized. The Compose file in **this docs repository** is a legacy reference: its build/env paths assume service source folders, it includes a separate Learning service and n8n, and it does not describe the current root stack. Use StudyMap root Compose for the current stack.
 
-Before the first application start with empty volumes, follow the StudyMap README steps to initialize MongoDB replica set `rs0` and create the PostgreSQL AI schema/extensions. The MongoDB ping health check does not initialize a replica set. MinIO currently has `pull_policy: never`, so its image must already be available locally. Configure root/service environment files before running Compose.
+Before the first application start with empty volumes, follow the StudyMap README steps to initialize MongoDB replica set `rs0` and create the PostgreSQL AI schema/extensions. The MongoDB ping health check does not initialize a replica set. The object-storage service uses the pinned PGSTY Silo image, a maintained MinIO-compatible fork, and Compose downloads it when missing. Configure root/service environment files before running Compose.
 
 From the StudyMap root, after that initial preparation:
 
@@ -199,7 +199,7 @@ These are selected current settings, **not an exhaustive list of mandatory varia
 | Roadmap | `MONGODB_URL`, `REDIS_HOST`, `REDIS_PORT`, `NOTIFICATION_STREAM_KEY`, `STORAGE_REST_URL`, `STORAGE_INTERNAL_API_KEY`, `PROFILE_REST_URL`, `PROFILE_INTERNAL_API_KEY`, `PAYMENT_REST_URL`, `PROFILE_GRPC_ADDRESS`, `STORAGE_GRPC_ADDRESS`, `ROADMAP_LIMIT_FREE`, `ROADMAP_LIMIT_PRO`, `ROADMAP_LIMIT_ENTERPRISE` |
 | Roadmap AI | `MONGODB_URL`, `POSTGRES_URL`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`, `POSTGRES_AI_SCHEMA`, `PGVECTOR_SCHEMA`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `TAVILY_API_KEY`, `REDIS_HOST`, `REDIS_PORT`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` |
 | Notification | `MONGODB_URI`, `MONGODB_INITIALIZE_ON_STARTUP`, `REDIS_HOST`, `REDIS_PORT`, `INTERNAL_API_KEY`, `SSE_TIMEOUT_MS`, `STREAM_NAME`, `GROUP_NAME`, `CONSUMER_NAME`, `MAX_RETRIES`, `DLQ_STREAM_NAME` |
-| Payment | `MONGO_URI`, `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_JWK_SET_URI`, `REDIS_HOST`, `REDIS_PORT`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID`, `STRIPE_ENTERPRISE_PRICE_ID` |
+| Payment | `MONGO_URI`, `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_JWK_SET_URI`, `REDIS_HOST`, `REDIS_PORT`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `PAYOS_RETURN_URL`, `PAYOS_CANCEL_URL`, `INTERNAL_API_KEY`, `PAYMENT_PRO_AMOUNT_VND`, `PAYMENT_PRO_ACTIVE` |
 | Storage | `STORAGE_MONGO_URI`, `STORAGE_MINIO_ENDPOINT`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `STORAGE_MINIO_ACCESS_KEY`, `STORAGE_MINIO_SECRET_KEY`, `STORAGE_MINIO_BUCKET`, `STORAGE_BASE_URL`, `STORAGE_GRPC_PORT`, `ROADMAP_GRPC_ADDRESS`, `INTERNAL_API_KEY`, `STORAGE_INTERNAL_API_KEY`, `PAYMENT_SERVICE_URL` |
 | Hocuspocus | `MONGODB_URL`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_STREAM_KEY`, `HOCUSPOCUS_PORT` |
 | React frontend (`.env.local`) | `VITE_MEMAP_BACKEND_API`, `VITE_MEMAP_HOCUSPOCUS_WS_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, `VITE_KEYCLOAK_CLIENT_ID` |

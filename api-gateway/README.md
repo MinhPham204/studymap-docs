@@ -34,6 +34,10 @@ The gateway validates JWT tokens issued by Keycloak. Token resolution order:
 2. `?token=<token>` query parameter (for SSE `EventSource` connections)
 3. `access_token` HTTP-only cookie (legacy / direct access)
 
+For authenticated protected requests, `ActiveUserStatusFilter` queries Profile using JWT `sub` before the request reaches a downstream service. It does not cache active status: `REMOVED`, `BANED`, unknown subjects, and a Profile verification failure are denied (failure is closed). The one authenticated account bootstrap exception is `GET /profile/users/my-profile` for a subject with no Profile row; existing non-`ACTIVE` rows are still denied. Public routes listed above, documented published-roadmap GETs, public plan/package GETs, payment webhooks, Swagger and actuator routes bypass the active-account check.
+
+The filter calls `GET {PROFILE_SERVICE_URI}/profile/internal/users/{userId}/status` with `X-Internal-Api-Key`. Set the same high-entropy `INTERNAL_API_KEY` for the Gateway and `SECURITY_INTERNAL_API_KEY` for Profile. Do not expose it to a browser. The root Compose file passes the value through; local development override uses a clearly local-only placeholder.
+
 ### Public Endpoints (no auth required)
 
 ```

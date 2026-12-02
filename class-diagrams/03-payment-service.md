@@ -2,190 +2,94 @@
 
 ```mermaid
 classDiagram
-    %% ── ENUMERATIONS ──
-    class SubscriptionStatus {
-        <<enumeration>>
-        ACTIVE
-        TRIALING
-        PAST_DUE
-        CANCELLED
-        INCOMPLETE
-    }
-    class TransactionType {
-        <<enumeration>>
-        PURCHASE
-        REFUND
-        EARNED
-        DEDUCTED
-    }
-
-    %% ── PLAN ──
-    class PlanDocument {
-        <<document>>
+    class PaymentOrderDocument {
         +String id
-        +String planCode
-        +String name
-        +String description
-        +String stripeProductId
-        +String stripePriceId
-        +BigDecimal amount
+        +long orderCode
+        +String userId
+        +PaymentOrderType orderType
+        +ProductSnapshot productSnapshot
+        +PaymentOrderStatus status
+        +String provider
+        +String paymentLinkId
+        +String checkoutUrl
+        +Instant paidAt
+        +Instant fulfilledAt
+    }
+    class PaymentRecordDocument {
+        +String id
+        +String orderId
+        +long orderCode
+        +String providerTransactionId
+        +String userId
+        +long amountVnd
         +String currency
-        +String interval
-        +int intervalCount
-        +int trialPeriodDays
-        +int maxRoadmaps
-        +long maxStoragePerRoadmap
-        +int priority
-        +boolean active
-        +boolean visible
-        +PlanMetadata metadata
-        +Instant createdAt
-        +Instant updatedAt
-        +Instant deprecatedAt
+        +Instant paidAt
     }
-    class PlanMetadata {
-        <<embedded>>
-        +boolean stripeRecurring
-    }
-
-    %% ── SUBSCRIPTION ──
-    class SubscriptionDocument {
-        <<document>>
+    class CreditGrantDocument {
         +String id
         +String userId
-        +String stripeCustomerId
-        +String stripeSubscriptionId
-        +String planId
-        +SubscriptionStatus status
-        +Instant currentPeriodStart
-        +Instant currentPeriodEnd
-        +boolean cancelAtPeriodEnd
-        +boolean active
-        +Instant createdAt
-        +Instant updatedAt
-        +Instant deletedAt
-    }
-
-    %% ── CREDIT ──
-    class CreditAccountDocument {
-        <<document>>
-        +String id
-        +String userId
-        +BigDecimal balance
-        +BigDecimal lifetimeEarned
-        +BigDecimal lifetimeSpent
-        +boolean active
-        +Instant createdAt
-        +Instant updatedAt
+        +CreditSource source
+        +long originalAmount
+        +long remainingAmount
+        +Instant startsAt
+        +Instant expiresAt
+        +String grantKey
+        +CreditGrantStatus status
     }
     class CreditTransactionDocument {
-        <<document>>
         +String id
-        +String userId
         +String accountId
         +TransactionType type
-        +BigDecimal amount
-        +BigDecimal balanceBefore
-        +BigDecimal balanceAfter
-        +String description
+        +long amount
         +String referenceId
-        +Instant createdAt
+        +String requestFingerprint
     }
-
-    %% ── STRIPE INTEGRATION ──
-    class StripeCustomerDocument {
-        <<document>>
-        +String id
-        +String userId
-        +String stripeCustomerId
-        +String email
-        +Instant createdAt
+    class CreditTransactionAllocationDocument {
+        +String transactionId
+        +String grantId
+        +CreditSource source
+        +long amount
     }
-    class PaymentHistoryDocument {
-        <<document>>
-        +String id
-        +String userId
-        +String stripePaymentId
-        +BigDecimal amount
-        +String currency
-        +String status
-        +String paymentMethod
-        +String description
-        +Instant createdAt
-        +Instant updatedAt
-    }
-    class ProcessedStripeEventDocument {
-        <<document>>
-        +String id
-        +String stripeEventId
+    class PaymentOutboxDocument {
+        +String eventId
         +String eventType
-        +Instant processedAt
+        +String routingKey
+        +String aggregateId
+        +String status
+        +int attemptCount
     }
-
-    %% ── APPLICATION DTOs ──
-    class PlanResponse {
-        <<record>>
-        +String id
-        +String planCode
-        +String name
-        +int maxRoadmaps
-        +long maxStoragePerRoadmap
-        +BigDecimal amount
-        +String currency
-        +boolean active
-    }
-    class SubscriptionResponse {
-        <<record>>
-        +String id
+    class RenewalReminderDocument {
         +String userId
-        +String planId
-        +SubscriptionStatus status
-        +Instant currentPeriodEnd
-        +boolean cancelAtPeriodEnd
+        +Instant expiredPeriodEnd
+        +String eventId
+        +String status
+        +Instant snoozedUntil
     }
-    class CreateCheckoutSessionRequest {
-        <<record>>
-        +String priceId
-        +String successUrl
-        +String cancelUrl
+    class PayOSPaymentGatewayAdapter {
+        +createPaymentLink(order) PaymentLink
+        +getPaymentLink(orderCode) ProviderPayment
+        +cancelPaymentLink(paymentLinkId) void
+        +verifyWebhook(payload, signature) boolean
     }
-
-    %% ── CONTROLLERS ──
-    class PlanController {
-        <<controller>>
-        +listActivePlans() ApiResponse
-        +getPlanById(id) ApiResponse
-        +createPlan(request) ApiResponse
-        +updatePlan(id, request) ApiResponse
+    class PaymentOrderController {
+        +createOrder(request, idempotencyKey) PaymentOrderResponseDto
+        +getOwnedOrder(orderId) PaymentOrderResponseDto
+        +cancelOwnedOrder(orderId) PaymentOrderResponseDto
     }
-    class SubscriptionController {
-        <<controller>>
-        +getCurrentSubscription() ApiResponse
-        +cancelSubscription() ApiResponse
-        +createCheckoutSession(request) ApiResponse
+    class PayOSWebhookController {
+        +handleWebhook(payload) WebhookResponse
     }
-    class CreditController {
-        <<controller>>
-        +getCreditAccount() ApiResponse
-        +getTransactionHistory() ApiResponse
-    }
-    class WebhookController {
-        <<controller>>
-        +handleStripeWebhook(payload, signature) void
-    }
-    class PaymentController {
-        <<controller>>
-        +getPaymentHistory() ApiResponse
+    class PaymentFulfillmentService {
+        +fulfill(orderCode, providerPayment) FulfillmentResult
     }
 
-    PlanDocument *-- PlanMetadata
-    SubscriptionDocument --> PlanDocument : references planId
-    SubscriptionDocument --> SubscriptionStatus
-    CreditTransactionDocument --> CreditAccountDocument : accountId
-    CreditTransactionDocument --> TransactionType
-    PlanResponse ..> PlanDocument : maps from
-    SubscriptionResponse ..> SubscriptionDocument : maps from
-    PlanController ..> PlanResponse : returns
-    SubscriptionController ..> SubscriptionResponse : returns
-    WebhookController ..> ProcessedStripeEventDocument : idempotency check
+    PaymentOrderDocument "1" --> "0..1" PaymentRecordDocument : fulfilled by
+    PaymentOrderDocument "1" --> "0..*" CreditGrantDocument : creates entitlement
+    CreditTransactionDocument "1" --> "1..*" CreditTransactionAllocationDocument : allocates debit
+    CreditTransactionAllocationDocument "*" --> "1" CreditGrantDocument : consumes
+    PaymentFulfillmentService --> PayOSPaymentGatewayAdapter : verify/query
+    PayOSWebhookController --> PaymentFulfillmentService : validated callback
+    PaymentFulfillmentService --> PaymentOutboxDocument : writes in transaction
 ```
+
+Catalog fields and REST DTOs are omitted here; consult the service persistence documents and [Payment API](../payment-service/API.md) for the current contract.

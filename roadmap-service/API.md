@@ -82,9 +82,24 @@ Base: `api/roadmap`
 | GET | `/api/roadmap/my-roadmap` | Get current user's roadmaps (paginated) |
 | GET | `/api/roadmap/accessible` | Get all roadmaps the user can access (paginated) |
 | DELETE | `/api/roadmap/{roadmapId}` | Delete a roadmap |
+| POST | `/api/roadmap/{roadmapId}/duplicate` | Create an independent private copy from current Published or an acknowledged Draft checkpoint |
 | PATCH | `/api/roadmap/node/{roadmapId}` | Update node positions/content |
 | PATCH | `/api/roadmap/node/status/{roadmapId}` | Update node completion status |
 | PATCH | `/api/roadmap/edge/{roadmapId}` | Update edges |
+
+Duplicate request body:
+
+```json
+{
+  "name": "Biology copy",
+  "source": "DRAFT",
+  "requestId": "client-generated-retry-key",
+  "expectedCheckpointId": "source-roadmap:12",
+  "expectedCheckpointSequence": 12
+}
+```
+
+Use `source: "PUBLISHED"` with the current Published snapshot and omit checkpoint fields, or use `source: "DRAFT"` with the exact checkpoint ID and sequence returned by the Draft read API. `requestId` is required and replays a completed matching request; changed payloads, stale checkpoints, and requests still pending return a conflict. The destination receives new roadmap/node/edge/resource/activity identities and an independent Draft; Published is initially empty. File bytes and `fileId` are referenced through storage-service ACL. Allocations, class placements, learning progress, attempts, submissions, and evidence are not copied.
 
 ### Roadmap Permissions — `RoadMapAccessPermissionController`
 
