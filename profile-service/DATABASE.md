@@ -45,8 +45,14 @@
 | revokedBy | String | User ID who revoked the invitation (nullable) |
 | createdBy | String | User ID who created the invitation (nullable) |
 | invitedUserId | String | User ID of the invited user after acceptance (nullable) |
+| emailDeliveryStatus | Enum (QUEUED, SENT, FAILED) | SMTP processing state; null on legacy records and exposed as UNKNOWN |
+| emailDeliveryAttemptId | String | Current attempt identifier used to ignore stale async callbacks |
+| emailDeliveryErrorCode | String | Safe error category; never stores SMTP response bodies |
+| emailSentAt | LocalDateTime | Time SMTP accepted the current email attempt |
 | createdAt | LocalDateTime | Auto-set on creation (JPA auditing) |
 | updatedAt | LocalDateTime | Auto-set on update (JPA auditing) |
+
+The additive SQL for these delivery columns is in `profile-service/src/main/resources/db/postgres/migrations/V20261202_01__invitation_email_delivery_state.sql`. Apply it only as part of a controlled profile database deployment; the implementation task does not run migrations against a persistent database.
 
 **Indexes:**
 - `idx_email` on `email`

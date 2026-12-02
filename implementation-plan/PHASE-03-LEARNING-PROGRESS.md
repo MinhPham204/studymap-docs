@@ -5,8 +5,8 @@ Trạng thái: Planned. Dự kiến tuần 6–7. Phạm vi F01/F02/F06, tích h
 ## A — Tài nguyên và video
 
 - [ ] **P3-A1:** ResourceLearningState theo user/allocation/version/resource; openedAt khác completedAt; căn cứ hoàn thành theo D05. Không biến mở tài liệu thành đã hoàn thành.
-- [ ] **P3-A2:** player cho nguồn đã chốt D04, lưu dữ kiện xem theo phiên bản tài nguyên. Đề xuất hợp đoạn phát thực tế để không đếm trùng; triển khai cách đo cuối cùng đã được duyệt.
-- [ ] **P3-A3:** API kiểm tra mốc **2/3** video liên quan trước khi mở/làm quiz; B tích hợp vào mọi đường start quiz. UI khóa nút không đủ làm bảo vệ.
+- [ ] **P3-A2:** native HTML5 player phát video upload Storage bằng HTTP Range, media cookie ngắn hạn; lưu frontier tuần tự `maxWatchedMillis`, cố định 1x, resume và hạn chế seek trước completion, tự hoàn thành ở 80%.
+- [ ] **P3-A3:** API kiểm tra completion 80% của từng video liên quan trước khi mở/làm quiz; B tích hợp vào mọi đường start quiz. UI khóa nút không đủ làm bảo vệ.
 - [ ] **P3-A4:** thời gian học node tích hợp reader; gửi hoạt động trong đúng ngữ cảnh, xử lý retry/tải lại/trùng sự kiện; trình bày giới hạn đo, không tuyên bố thời gian là hiểu bài.
 
 ## B — F02 và dữ kiện đánh giá
@@ -28,7 +28,7 @@ Trạng thái: Planned. Dự kiến tuần 6–7. Phạm vi F01/F02/F06, tích h
 ## Tiêu chí hoàn tất
 
 - [ ] Bookmark và cần ôn cùng tồn tại; ôn không xóa kết quả; note/highlight chỉ chính người tạo xem.
-- [ ] Video dưới/đúng/trên 2/3 được kiểm tra qua UI và gọi API; tua/xem lặp/tải lại không làm sai cách đo đã chốt.
+- [ ] Video frontier dưới/đúng/trên 80% được kiểm tra qua UI và gọi API; tua/xem lặp/tải lại và HTTP Range không làm sai progress hoặc quyền.
 - [ ] Bài optional không chặn hoàn thành; chờ chấm không là điểm 0 hoặc đã đạt; hoàn thành đúng D01.
 - [ ] Cùng node ở hai lớp/phiên bản không trộn resource state, video hoặc progress.
 - [ ] Dữ kiện đủ cho Phase 4; thống nhất quy tắc trước khi tổng hợp dashboard.

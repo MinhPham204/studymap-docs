@@ -9,7 +9,7 @@
 | F03 | 1–2 / B | MCQ/TF/SA/flashcard từ nội dung node, độ khó, nguồn/đáp án/giải thích; review/edit/approve/publish; mandatory theo D02; lỗi AI/nguồn rỗng | Contract AI + integration publishing + E2E làm/chấm |
 | F04 | 1–2 / C | Lớp, lời mời/link/mã theo phạm vi chốt; member state; nhiều roadmap; lịch/yêu cầu; quiz/flashcard/assignment; nhóm và thông báo lớp/nhóm | E2E hai lớp và negative permission tests |
 | F05 | 1–2,5 / A | Một Draft độc lập với một Published hiện hành; autosave chỉ đổi Draft; Publish thủ công sau checkpoint bền vững thay Published hiện hành; không có version history/picker/pin trong luồng mới; allocation tham chiếu roadmap; attempt/submission cũ giữ snapshot và kết quả bất biến; publish/patch thông báo in-app đúng thành viên | Persistence/checkpoint acknowledgement + atomic current-Published API + immutable learning evidence + E2E two editors/publish/two allocations + migration rehearsal |
-| F06 | 3–4 / C chủ trì, A/B cung cấp | Node completion từ hoạt động; video 2/3; trung bình lớp; thời gian node/chủ đề; quiz/assignment; bỏ dở/sai nhiều/inactive; so sánh lớp/bản; CSV hoặc Excel; cảnh báo | Fixture biết trước kết quả + report/API/UI/export đối chiếu |
+| F06 | 3–4 / C chủ trì, A/B cung cấp | Node completion từ hoạt động; video tuần tự 80% và Quiz Gate; trung bình lớp; thời gian node/chủ đề; quiz/assignment; bỏ dở/sai nhiều/inactive; so sánh lớp/bản; CSV hoặc Excel; cảnh báo | Fixture biết trước kết quả + report/API/UI/export đối chiếu |
 | F07 | 4 / B (C review quyền) | Topic/mục tiêu; public roadmap; bài chia sẻ/câu hỏi độc lập của teacher/student; answer/comment; nguồn public tùy chọn; không rò dữ liệu lớp | E2E hai vai trò/khách theo D13 + quyền nguồn |
 | F08 | 2–4 / C | Đặt/đổi/không đặt hạn node; ngày giờ/timezone; quá hạn khác chưa đạt và hoàn thành muộn; lịch lớp/chung và khóa/cảnh báo theo D14 | Boundary-time tests + hai lớp độc lập |
 
@@ -18,7 +18,7 @@
 - [ ] Đổi ID class/roadmap/version/resource/file/attempt trên request bị từ chối nếu không có quyền; kiểm tra cả start/submit/result/export.
 - [ ] Draft và đáp án chưa được phép không lộ qua API; public roadmap không public member/grade/submission/note.
 - [ ] Nộp/chấm/publish retry không tạo kết quả trùng; lỗi lưu/storage/AI/notification không báo thành công sai.
-- [ ] Video dưới/đúng/trên 2/3; tua/xem lặp/tải lại và gọi API trực tiếp; đủ xem chưa đồng nghĩa hoàn thành node.
+- [ ] Video frontier dưới/đúng/trên 80%; HTTP Range và media authorization; seek/replay/reload/API trực tiếp; video completion không tự hoàn thành node.
 - [ ] Không tính node trang trí/edge; optional không chặn; assignment nộp chờ chấm hoàn thành theo D01 (29/10), reject thì làm lại; pending không coi điểm 0; mẫu số 0 xử lý rõ.
 - [ ] Không trộn dữ liệu giữa lớp, allocation hoặc phiên bản. Note/highlight bản cũ không tự chuyển nguồn.
 - [ ] Migration giữ ID/liên kết/file/snapshot kết quả, chạy lại an toàn, báo dữ liệu không ánh xạ được; restore được kiểm tra.

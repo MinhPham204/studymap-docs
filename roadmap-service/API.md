@@ -1,5 +1,58 @@
 # Roadmap Service API Documentation
 
+## Resource study tracking (`ResourceStudyController`)
+
+Base path: `/api/roadmaps/{roadmapId}/nodes/{nodeId}/resources/{resourceId}/study` (`allocationId` is an optional query parameter).
+
+For student reading progress on the node-content resource (`resourceId=__node_content__`), `GET /evidence` is read-only: it returns the current Published revision, an ordered `contentManifest`, accumulated block milliseconds, completion coverage, and the last reading location. It does not create state or a session. The first `POST /sessions` must include `startEvidence` (`contentRevision`, `blockIndex`, `visible=true`, `focused=true`); the server creates the session only if the current Published revision and block match.
+
+`POST /sessions/{sessionId}/activity` accepts cumulative per-session block snapshots and a separate resume location:
+
+```json
+{
+  "eventId": "stable-id-for-this-retry",
+  "sequence": 1,
+  "contentRevision": "sha256-of-current-published-html",
+  "contentBlocks": [{ "blockIndex": 0, "sessionQualifiedMillis": 3000 }],
+  "contentLocation": { "blockIndex": 0, "blockOffset": 0, "scrollOffset": 0 },
+  "visible": true,
+  "focused": true
+}
+```
+
+The client sends dirty snapshots at most every 10 seconds, reusing the event ID and sequence on retry. The server rejects stale revisions, duplicate block entries, decreasing cumulative time, and time beyond the session age. A compare-and-set update on the single `ResourceStudyState` document merges overlapping sessions and records each session checkpoint; accepted active intervals become `CONTENT_ACTIVITY` events. Block coverage is capped at each manifest block's required duration. Completion is automatic at 90% of total server-defined block weight, sets `completedAt` once, and records `completionEvidenceType=CONTENT_COVERAGE`; `/reached-end` and `/complete` are not accepted for node content. Closing a session leaves a 12-hour tombstone to reject late snapshots. Content evidence remains separate; the server-side node completion reconciliation may use it only together with all required resources and allocation activities.
+
+The reader starts tracking only after a rendered block is at least 70% visible in the reader scroll area while the document and window are active. Opening the content panel or fetching evidence alone creates no activity. On resume, the reader restores the saved block/offset (or scroll offset) before it begins tracking. A new Published HTML revision starts with zero reading coverage.
+
+This contract records content-reading evidence only; content completion alone never writes `NodeProgress` or completes a node. `POST /api/roadmap-tracking-progress/{roadmapId}/{nodeId}/reconcile-completion` is STUDENT-only and has no client-supplied completion facts. The server resolves current Published content and current learner/allocation scope, checks content completion (when non-empty), every required Published resource, and every required allocation activity, then persists `DONE` only when all applicable requirements are satisfied. The endpoint retains learner/allocation/version isolation; the legacy client update route still rejects client-supplied `DONE`.
+
+For PDF learning in the current Published revision, `POST /sessions/{sessionId}/activity` accepts cumulative snapshots:
+
+```json
+{
+  "pageCount": 132,
+  "pages": [{ "page": 4, "viewedZones": 511, "qualifiedMillis": 5000 }],
+  "visible": true,
+  "focused": true
+}
+```
+
+`viewedZones` is a 10-bit mask; `qualifiedMillis` is bounded to 0–5000. Backend merges each page mask with atomic OR and time with atomic MAX in `ResourceStudyState`. Only changed page snapshots should be sent; the reader heartbeats every 15 seconds. The response includes `pdfPageCount`, `pdfPages`, and `validPdfPages`. A page is valid at nine zones and 5000ms; the server sets `completedAt` when valid pages reach `ceil(pageCount * 0.9)`, with `completionEvidenceType=PDF_PAGE_COVERAGE`. PDF activity does not create a `ResourceStudyEvent` per heartbeat and does not use `lastReadPosition`, `/reached-end`, or `/complete` for new completion decisions.
+
+PDF study endpoints permit STUDENT and TEACHER roles, while service authorization still requires current self-study/public/shared access or a valid learner allocation. ADMIN is not granted study access. Video pulse remains STUDENT-only; its tracking contract is unchanged. Missing PDF progress fields on old documents mean no new page evidence; completed legacy resources remain completed.
+
+### Temporary PDF completion confirmation
+
+The frontend temporary switch `READING_TRACKING_ENABLED` currently pauses automatic PDF and node-content reading trackers while keeping their code paths available. In this mode, opening a PDF does not call `/evidence`, `POST /sessions`, or `/activity`; it creates no reader session and records no reading time/page coverage. The reader continues rendering the PDF and only enables the completion action at the end of its scroll viewport. Sequential video tracking remains enabled, and resource lists may call read-only `/evidence` for PDF/video status so `Done` survives reopening; these GETs do not create sessions or activity.
+
+`POST /api/roadmaps/{roadmapId}/nodes/{nodeId}/resources/{resourceId}/study/confirm-complete` accepts `{ "eventId": "<UUID>" }` for STUDENT only. It resolves the current Published target and authorized self-study/allocation scope on the server. It accepts either a tracked PDF (`kind=PDF` and a file ID) or node content (`resourceId=__node_content__`) and records `completedAt` with `completionEvidenceType=SELF_CONFIRMED`. Repeating the same event ID is idempotent. If the target is already completed, the existing completion timestamp and evidence type are preserved. The endpoint does not create a `ResourceStudySession`, page coverage, active time, `NodeProgress`, or node unlock. Other resources, stale/unavailable targets, invalid event IDs and unauthorized scopes are rejected without changing completion.
+
+## Sequential video tracking and media streaming
+
+`GET /storage/file/{fileId}/access` serves Storage video inline and supports HTTP Range (206/416). The browser first calls `POST /storage/file/{fileId}/media-cookie` with its normal Keycloak Bearer token; the response sets an HttpOnly, file-path-scoped media cookie. The cookie contains a short-lived HS256 media token; it is not returned in a URL or response body and cannot authenticate normal business APIs. Storage verifies the token and rechecks current file authorization on every access/Range request. Configure `app.storage.media-token-secret` from a secret value and `app.storage.media-cookie.secure=true` for HTTPS deployments. The default token TTL is 15 minutes.
+
+Video pulse DTO still uses event ID, sequence, start/end milliseconds and player state. The server persists sequential progress in `ResourceStudyState.maxWatchedMillis`; it only advances from the current frontier for a valid 1x pulse. Backend marks `completedAt` when `maxWatchedMillis * 5 >= durationMillis * 4`; evidence includes `maxWatchedMillis`. Event video intervals remain activity statistics and are not read to compute progress or Quiz Gate. The player heartbeats every 10 seconds, resumes at the frontier, restricts seeking to the frontier before completion, and stops tracking after completion. No legacy progress migration is performed.
+
 > **Branch:** `main` | **Port:** 8083 | **Context path:** `/road-map` (via gateway rewrite from `/roadmap`)
 > All endpoints require a valid Keycloak JWT unless noted otherwise.
 
@@ -100,6 +153,7 @@ Base: `api/roadmap-tracking-progress`
 | GET | `/api/roadmap-tracking-progress/{roadmapId}` | Get full tracking state |
 | GET | `/api/roadmap-tracking-progress/{roadmapId}/{nodeId}` | Get status of a single node |
 | PATCH | `/api/roadmap-tracking-progress/{roadmapId}` | Update node tracking status |
+| POST | `/api/roadmap-tracking-progress/{roadmapId}/{nodeId}/reconcile-completion` | Recompute node Done from current server-owned evidence (STUDENT only) |
 | POST | `/api/roadmap-tracking-progress/reset/{roadmapId}` | Reset all progress |
 | POST | `/api/roadmap-tracking-progress/done/{roadmapId}` | Mark all nodes as done |
 
@@ -255,6 +309,14 @@ New learning flows use one mutable Draft and one current Published snapshot per 
 
 Publish fails with a conflict when the Draft's Published baseline is stale. Legacy `/versions/**` routes and `roadmapVersionId` fields remain read-compatible only; do not use them to pin or switch new allocations. Allocation readers use `roadmapId`; attempts/submissions preserve their content/result snapshot across Publish.
 
+## Draft activity attachments
+
+| Method | Path | Description |
+|---|---|---|
+| DELETE | `/api/roadmap/{roadmapId}/draft/attachments/{logicalActivityId}` | Remove a Quiz attachment from a node in the current Draft |
+
+The request body must include `expectedAssetId`, `expectedNodeId`, `expectedCheckpointId`, and `expectedCheckpointSequence`. The teacher must have edit access to the roadmap and own the attached Quiz. The operation succeeds only when the logical activity is still a Quiz attached to the expected node and the Draft checkpoint matches; stale or changed attachments return the existing Draft conflict error. Success returns the updated `RoadmapDraftResponse` in the standard API envelope. This removes only the Draft attachment: it does not delete the Quiz asset, change its Library listing, alter the Published roadmap, or modify existing learner evidence.
+
 ### Class roadmap allocations
 
 `POST /api/classes/{classId}/allocations` assigns a roadmap by `roadmapId`. A new allocation has no `roadmapVersionId`; `GET /api/classes/{classId}/allocations/{allocationId}/published` checks class membership and returns the roadmap's current Published content. Publishing a later update changes what every allocation for that roadmap reads. Legacy version-history and historical read endpoints remain available only for existing evidence.
@@ -358,7 +420,7 @@ API dưới `/api/classes/{classId}/legacy-allocations/{allocationId}/study/{ver
 - POST `/documents/{activityKey}/confirm`: chỉ hợp lệ khi đã mở và đủ 30.000 ms học tương tác. Mở không phải hoàn thành; xác nhận lặp không nhân dữ kiện.
 - GET `/progress`: học sinh chỉ đọc mình, owner đọc học sinh thuộc lớp, không lộ tài nguyên trước startsAt. Thu hồi quyền có hiệu lực khi đọc/ghi tiếp theo.
 
-Video lấy hợp các đoạn phát liên tục hợp lệ, bỏ khoảng tua và không cộng lặp; đủ 2/3 duration thì satisfied. Server chặn start quiz liên quan dù gọi API trực tiếp. UI hỗ trợ HTML5 và YouTube IFrame API của editor hiện hữu; nguồn không đo được không tự đạt. Duration do giáo viên cấu hình cần đúng video. Không chứng nhận mọi nhà cung cấp video. YouTube live chưa được nghiệm thu trình duyệt trong phiên này.
+Video chỉ tăng `maxWatchedMillis` khi pulse tiếp nối đúng frontier hiện tại, phát 1x, trang hiển thị và không seeking/buffering; bỏ qua khoảng tua và không cộng phát lặp. Backend tự hoàn thành một lần khi frontier đạt 80% duration và chặn start quiz liên quan dù gọi API trực tiếp. Player dùng native HTML5 streaming qua Storage HTTP Range; endpoint xác thực cấp cookie media ngắn hạn, giới hạn theo file. Nguồn không đo được không tự đạt. Duration do giáo viên cấu hình cần đúng video. YouTube live chưa được nghiệm thu trình duyệt trong phiên này.
 
 Node hoàn thành khi mọi Activity required đạt. Quiz dùng HIGHEST >=50%; assignment đã nộp (kể cả chờ chấm) đạt, REJECTED thu hồi và nộp lại khôi phục. Câu hỏi requiredBeforeSubmit độc lập Activity required. Flashcard phải đánh giá đủ thẻ trước complete. Node chỉ có optional có thể hoàn thành khi plan đã cấu hình; node trang trí hoặc không có Activity không góp mẫu số, roadmap rỗng có 0%, không giả 100%.
 
@@ -369,6 +431,8 @@ Giới hạn: heartbeat chứng minh tín hiệu tương tác trình duyệt, kh
 ### Báo cáo lớp C4
 
 Owner C/C4/F06, tích hợp B4/A6. D10: HIGHEST; chỉ người đã nộp góp điểm, toàn sĩ số góp tiến độ. D11: heartbeat timeout 2 phút, inactive 7 ngày, bỏ dở node 3 ngày.
+
+**Audit source 30/11/2026:** trước change `finalize-classes-workspace`, các route `/api/classes/{classId}/dashboard`, `/dashboard/compare` và `/dashboard/export` chưa tồn tại trong `roadmap-service` checkout. Change này đã thêm `GET /api/classes/{classId}/dashboard` cho Teacher CW02 (class progress, per-allocation roadmap progress, upcoming assignment deadlines, pending review, overdue students). Đây chỉ là phần dashboard cần trực tiếp cho CW01–CW06; không thực hiện C4 student-self scope, question-level reports, compare/export.
 
 - GET `/api/classes/{classId}/dashboard`: owner xem toàn lớp (scope CLASS); học sinh chỉ mình (SELF), không thống kê câu hỏi của người khác. Dữ liệu current allocation/version, thời gian ALL_TIME, generatedAt và sources công khai nguồn tính. Học sinh chưa được mở allocation không nhận URL nội dung.
 - GET `/dashboard/compare?otherClassId=...`: chỉ chủ cả hai lớp, trả left/right độc lập, giữ version và mẫu số từng lớp.
@@ -384,6 +448,8 @@ questions chỉ owner: đếm trả lời đã được chấm của attempt đ�
 
 Owner C/C5/F06; quyết định D12 ngày 29/10/2026. `LearningAlertService.scheduledScan` chạy cron `0 0 8 * * *`, zone Asia/Bangkok (UTC+7). Không có endpoint tự kích gửi ngoài lịch.
 
+**Audit source 30/11/2026:** `LearningAlertService`, `scheduledScan` và `/api/classes/{classId}/learning-alerts` không được tìm thấy trong source `roadmap-service` checkout hiện tại. Mô tả dưới đây là contract tài liệu; C5 chưa được xác minh là đã triển khai ở checkout này.
+
 - DUE_SOON: node đã cấu hình, allocation đã bắt đầu, còn thiếu required Activity, hạn <=24h tới.
 - OVERDUE: cùng điều kiện nhưng hiện tại đã vượt hạn. Đúng hạn chưa vượt thuộc DUE_SOON.
 - INACTIVE: gửi owner khi học sinh đủ 7 ngày không hoạt động từ max(ngày gia nhập, hoạt động học cuối). Không dùng chấm bài làm hoạt động học.
@@ -397,3 +463,22 @@ Trước phát và khi đọc, tính lại roster/nhóm/phiên bản/requirement
 Redis template/referenceType `CLASS_LEARNING_ALERT`, referenceId `{classId}:{alertId}`, metadata eventId/alertType. Inbox và SSE chỉ chứa lời nhắc chung theo loại; không chứa tên lớp, học sinh, node hay bài riêng. Frontend chuông mở `/classes/{classId}#learning-alert-{alertId}`; trang lớp lấy chi tiết lại, báo hết hiệu lực khi không còn quyền/điều kiện. Đây là kênh In-App, không email/push.
 
 Service tắt tại giờ quét sẽ không bù các nhắc đã hết hiệu lực; lần lịch sau đánh giá điều kiện hiện tại. Không backfill hay thay dữ liệu thật. Test dùng clock kiểm soát và DB riêng; cần phân biệt xác minh clock 08:00 với chạy lịch ngoài đời đúng 08:00.
+
+## Teacher Class Workspace read APIs (CW01–CW06)
+
+Gateway prefix `/roadmap`; server base path `/api/classes`.
+
+  - `GET /api/classes/{classId}/submissions` (role `TEACHER`): trả các assignment rounds đã lưu thuộc allocation hiện tại và các obligation assignment chưa nộp có deadline đến hạn, kèm roadmap title để lọc. Missing rows được tính lúc đọc, không tạo document giả. Kết quả được giới hạn theo class owner, roster hiện tại và allocation audience (kể cả legacy group).
+  - `GET /api/classes/{classId}/dashboard` (role `TEACHER`): trả roster count, class progress trên current Published topic nodes, progress theo allocation, deadline Quiz/Assignment/Flashcard explicit trong 7 ngày, số assignment hiện hành chờ review và số học sinh có assignment missing. Owner authorization và allocation audience được kiểm tra server-side.
+  - `GET /api/classes/{classId}/students/{studentId}/learning` (role `TEACHER`): trả node completion theo Published roadmap/allocation hiện tại, assignment history, quiz/assignment/flashcard history và resource evidence gắn với Published resources hiện tại cho student trong roster lớp. Teacher phải sở hữu lớp; student ngoài roster bị từ chối.
+  - `GET /api/classes/{classId}/leaderboard` (role `TEACHER`): trả điểm tổng hợp và bốn component CW06 từ allocation/audience hiện tại; thiếu component cá nhân được đánh dấu provisional, không cấp official rank.
+
+Các endpoint này không thay đổi C4 aggregate dashboard/compare/export hoặc C5 alert scheduling. C4 compare/export, student-self report và question-level aggregation, cùng C5 alert scheduling chưa được tìm thấy trong source checkout. Deadline resource evidence và test tích hợp toàn bộ CW01–CW06 vẫn cần hoàn thiện trước khi xem change là đạt.
+
+## Class-only Quiz placement lifecycle (C2)
+
+Class activity routes use `/api/classes/{classId}/allocations/{allocationId}/activities` (gateway prefix `/roadmap`). `POST` places an existing owner Quiz when it is visible, listed in that teacher's content library (including legacy records whose `library_listed` is absent, matching the library API), or attached to current Published; explicit `library_listed=false` remains excluded. The teacher ownership check still applies. `NODE` scope is Quiz-only and its `nodeId` must exist in current Published. A non-approved Quiz returns the existing `CANNOT_ACCESS_RESOURCE` error envelope (403), not an uncaught 500.
+
+`DELETE /api/classes/{classId}/allocations/{allocationId}/activities/{placementId}` soft-removes an owned Quiz placement at a node by setting `active=false`; it returns the existing API response envelope. The operation is idempotent for the same inactive placement. It does not delete the Quiz, placement document, Published roadmap or learning evidence. Each state change appends a placement outbox event for the existing notification dispatcher.
+
+Learner activity inventory omits inactive placements, so a new attempt cannot start from the removed node. An attempt started before removal may continue/save/submit against its stored allocation, logical activity and immutable snapshot while the learner remains an allocation member. Reassigning the same Quiz to the same allocation/node reactivates the existing placement and preserves its ID/logical activity identity and attempt history. Completion consumers see the current active inventory; automatic node-unlock recalculation is not implemented by this C2 task.

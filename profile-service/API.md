@@ -57,13 +57,22 @@ Base: `/invitations`
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/invitations` | JWT | Create an invitation (sends email to invitee) |
-| GET | `/invitations` | JWT | List invitations sent by current user (paginated) |
-| PATCH | `/invitations/{id}/revoke` | JWT | Revoke a pending invitation |
-| POST | `/invitations/{id}/resend` | JWT | Resend invitation email |
+| POST | `/invitations` | ADMIN | Create a single invitation and queue its email |
+| POST | `/invitations/bulk/validate` | ADMIN | Read-only validation of up to 2,000 email/role rows |
+| POST | `/invitations/bulk/delivery-status` | ADMIN | Read-only delivery state lookup for up to 2,000 invitation IDs |
+| GET | `/invitations` | ADMIN | List invitations (paginated; optional status/email filters) |
+| PATCH | `/invitations/{id}/revoke` | ADMIN | Revoke a pending invitation |
+| POST | `/invitations/{id}/resend` | ADMIN | Reissue a token and resend an invitation email |
+| POST | `/invitations/{id}/retry-email` | ADMIN | Reissue a token and retry email without creating another identity |
 | GET | `/invitations/validate` | Public | Validate an invitation token (returns token info) |
 | POST | `/invitations/accept` | Public | Accept invitation with email+password |
-| POST | `/invitations/accept-oauth` | Public | Accept invitation via OAuth (Google SSO) |
+| POST | `/invitations/accept-oauth` | Authenticated invitee | Accept invitation via OAuth (Google SSO) |
+
+Bulk validation accepts `{ "rows": [{ "rowNumber": 2, "email": "student@example.com", "role": "STUDENT" }] }` and returns per-row `ELIGIBLE`, `SKIPPED`, `INVALID`, or `CONFLICT` outcomes. It does not create Keycloak users, invitations, audit mutations, or email. Only `STUDENT` and `TEACHER` roles are accepted.
+
+Bulk delivery status accepts `{ "invitationIds": ["<invitation-id>"] }` and returns only the current invitation status, delivery state, safe error code, and expiry. It is read-only and ADMIN-only.
+
+Invitation responses include `emailDeliveryStatus` (`UNKNOWN`, `QUEUED`, `SENT`, or `FAILED`) and an optional safe `emailDeliveryErrorCode`. `SENT` means SMTP accepted the message; it does not confirm inbox delivery. Existing records with no delivery metadata are returned as `UNKNOWN`.
 
 **Key flows (GitNexus):**
 - `createInvitation` → `provisionDisabledIdentity` in Keycloak → disabled user created → email sent
@@ -143,6 +152,31 @@ Content-Type: application/json
   "role": "STUDENT"
 }
 ```
+
+### Validate a bulk invitation file
+
+```http
+POST /profile/invitations/bulk/validate
+Authorization: Bearer {admin-token}
+Content-Type: application/json
+
+{
+  "rows": [
+    { "rowNumber": 2, "email": "student@example.com", "role": "STUDENT" }
+  ]
+}
+```
+
+The endpoint is read-only and accepts at most 2,000 rows. The browser reads the `.xlsx` file locally and sends only normalized email/role rows for validation. Bulk creation then calls the existing single-invitation endpoint once per eligible row.
+
+### Retry invitation email
+
+```http
+POST /profile/invitations/{id}/retry-email
+Authorization: Bearer {admin-token}
+```
+
+Retry rotates the invitation token, invalidates the previous token, and retains the existing identity and invitation record. Accepted and revoked invitations cannot be retried.
 
 ---
 

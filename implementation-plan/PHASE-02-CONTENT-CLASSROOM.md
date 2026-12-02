@@ -14,7 +14,7 @@ Trạng thái: Planned. Dự kiến tuần 4–5. Phạm vi F01/F03/F04/F05/F08.
 
 - [ ] **P2-B1:** mở rộng `QuizServiceImpl`, `QuestionServiceImpl`, `FlashcardService` với trạng thái duyệt, source revision và phạm vi bắt buộc theo D02. Mỗi bước có dấu vết người/thời điểm thực hiện phù hợp.
 - [ ] **P2-B2:** snapshot nội dung assessment trong phiên bản; learner dùng quiz/flashcard hiện có, không làm hệ thống làm bài riêng cho AI.
-- [ ] **P2-B3:** chấm Short Answer theo D03. Nếu chấm tay, thêm pending grading và UI chấm; nếu đối chiếu, làm đúng quy tắc đáp án được duyệt. Không thêm AI chấm.
+- [ ] **P2-B3:** chấm Short Answer theo D03: so đáp án mẫu đã chuẩn hóa trước; câu khác được AI chấm nhị phân theo ý nghĩa. Chấp nhận ít nhất một ý đúng có ý nghĩa, liên quan trực tiếp dù chưa đầy đủ; đáp án mẫu là tham chiếu, không phải checklist. Câu trống sai; chỉ sai lầm nghiêm trọng làm sai lệch kiến thức cốt lõi mới khiến câu mixed bị chấm sai. Correct nhận toàn bộ points, Incorrect nhận 0; feedback hỗ trợ và nhất quán. Giữ mức 1 credit mỗi câu AI chấm hợp lệ.
 - [ ] **P2-B4:** thêm ngữ cảnh allocation/version vào quiz attempts, assignment submissions, flashcard sessions và API làm bài. Điều chỉnh unique/index để cùng student làm cùng nội dung ở hai lớp độc lập.
 - [ ] **P2-B5:** rà chống lộ đáp án, kiểm tra quyền lúc start/submit/result; teacher quản lý lớp nhận kết quả trong phạm vi được phép, không mặc định chỉ teacher tạo quiz hoặc mọi teacher.
 

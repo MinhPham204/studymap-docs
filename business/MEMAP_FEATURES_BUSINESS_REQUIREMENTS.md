@@ -138,7 +138,7 @@ Giáo viên phân biệt nội dung kiểm tra bắt buộc và không bắt bu�
 - Kết quả AI là bản cần giáo viên xem lại; không tự xuất bản và không tự áp đặt yêu cầu bắt buộc cho học sinh.
 - Nội dung bắt buộc tham gia vào yêu cầu hoàn thành bài học; nội dung không bắt buộc phục vụ luyện tập thêm. Mức bắt buộc áp dụng từng câu hay cả bài kiểm tra cần chốt theo mục 11, không tự giới hạn thành một cách hiểu mới.
 - Không xây một hệ thống làm bài tách biệt chỉ dành cho câu hỏi AI. Tận dụng nghiệp vụ học tập và đánh giá hiện hữu khi phù hợp.
-- Với Short Answer, Plan cần xác định cách chấm/đối chiếu đáp án phù hợp; không mặc định bổ sung AI chấm bài.
+- Với Short Answer, so đáp án mẫu đã chuẩn hóa trước; câu không khớp được chấm nhị phân theo nghĩa bằng AI. Chấp nhận câu trả lời đúng nhưng chưa đầy đủ nếu có ít nhất một ý đúng có ý nghĩa và liên quan trực tiếp; đáp án mẫu là tham chiếu, không phải checklist. Chỉ sai lầm nghiêm trọng làm sai lệch kiến thức cốt lõi mới khiến câu mixed bị chấm sai. Correct nhận toàn bộ points, Incorrect nhận 0; feedback hỗ trợ và nhất quán.
 - Nếu thiếu nội dung nguồn hoặc không tạo được câu hỏi, cần thông báo để giáo viên bổ sung/thử lại; không hiển thị như đã có câu hỏi hợp lệ.
 
 **Kết quả mong muốn:** giáo viên tạo, duyệt và đưa được câu hỏi/flashcard từ node vào quá trình học tập.

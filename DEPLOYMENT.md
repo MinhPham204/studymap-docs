@@ -501,3 +501,7 @@ kubectl rollout undo deployment/profile-service -n memap
 # Rollback to specific revision
 kubectl rollout undo deployment/profile-service --to-revision=2 -n memap
 ```
+
+## Storage Media Cookies
+
+Set `MEDIA_TOKEN_SECRET` to a private base64-encoded random key with at least 32 decoded bytes in the Storage Service environment. Never commit the key. `MEDIA_COOKIE_SECURE` defaults to `true`; override it to `false` only for local HTTP development. `MEDIA_TOKEN_TTL_SECONDS` defaults to 900 and accepts 60–3600 seconds. `STORAGE_CORS_ALLOWED_ORIGINS` is a comma-separated explicit origin allowlist mirrored from the API Gateway origins (including admin, roadmap, and API hosts); keep it aligned with the Gateway and do not use wildcard origins with credentials. The cookie is host-only, `HttpOnly`, `SameSite=Lax`, and limited to `/storage/file/{fileId}/access`; no cookie domain is required when the web app and API use the configured same-site MeMap hosts.
