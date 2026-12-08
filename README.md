@@ -2,7 +2,7 @@
 
 MeMap (TechMap) is a visual learning roadmap platform with collaborative editing, quizzes, AI assistance, notifications, file storage, and credit/subscription payments.
 
-This repository contains **documentation**, not service source trees. The [StudyMap integration repository](https://github.com/MinhPham204/StudyMap) includes this repository as the `docs` submodule alongside the service repositories. Each StudyMap submodule entry pins a specific commit.
+This repository contains **documentation**, not service source trees. The [StudyMap integration repository](https://github.com/MinhPham204/studymap-platform) includes this repository as the `docs` submodule alongside the service repositories. Each StudyMap submodule entry pins a specific commit.
 
 This overview was checked against the code and Compose files in the StudyMap workspace on **2026-10-22**. Detailed documents have different update histories: use current service code and StudyMap root configuration to resolve conflicts. In particular, `INDEX.md` still describes Payment as removed; **Payment is active** in the current stack.
 
@@ -12,13 +12,13 @@ This overview was checked against the code and Compose files in the StudyMap wor
 | --- | --- |
 | Architecture and integrations | [Architecture](ARCHITECTURE.md), [service communication](SERVICE_COMMUNICATION.md), [gRPC troubleshooting](GRPC_TROUBLESHOOTING.md) |
 | APIs and errors | [API overview](API.md), [error code reference](ERROR_CODES.md) |
-| Setup and deployment | [Getting started](GETTING_STARTED.md), [deployment](DEPLOYMENT.md), [local Keycloak / shared database notes](KEYCLOAK_LOCAL_SHARED_DB.md) |
+| Setup and deployment | [Getting started](GETTING_STARTED.md), [deployment](DEPLOYMENT.md) |
 | Authentication | [Refresh token workflow](REFRESH_TOKEN_WORKFLOW.md) |
 | AI generation | [Asynchronous roadmap generation](ASYNC_ROADMAP_GENERATION.md) |
 | Product and user guidance | [Business requirements](business/MEMAP_FEATURES_BUSINESS_REQUIREMENTS.md), [user manual](user-manual/README.md) |
 | Additional document index | [INDEX.md](INDEX.md) — includes historical service descriptions |
 
-For the current local startup procedure, use **Getting started locally** in the [StudyMap root README](https://github.com/MinhPham204/StudyMap#readme). Older setup/deployment documents above are supplementary references.
+For the current local startup procedure, use **Getting started locally** in the [StudyMap root README](https://github.com/MinhPham204/studymap-platform#readme). Older setup/deployment documents above are supplementary references.
 
 ## Architecture
 
@@ -75,7 +75,7 @@ Framework versions come from current service manifests. Ports are local host HTT
 | `payment-service` | 8087 | Java 21, Spring Boot 3.5.4, PayOS live | MongoDB `payment-db`, Redis | [Payment](payment-service/README.md) |
 | `storage-service` | 8088 | Java 21, Spring Boot 3.5.10 | MongoDB `storage-db`, MinIO; optional local file backend | [Storage](storage-service/README.md) |
 | `hocuspocus-server` | 1234 | Node.js, TypeScript, Hocuspocus 3, Y.js | MongoDB `roadmap-db`, Redis | [Hocuspocus](hocuspocus-server/README.md) |
-| `spring-boot-admin-server` | 8095 | Java 21, Spring Boot 3.5.4, Spring Boot Admin | None | [Source repository](https://github.com/MinhPham204/spring-boot-admin-server/tree/main) |
+| `spring-boot-admin-server` | 8095 | Java 21, Spring Boot 3.5.4, Spring Boot Admin | None | [Source repository](https://github.com/MinhPham204/studymap-monitor/tree/main) |
 | `memap-frontend` | 5173 | React 19, Vite 7, TypeScript | Backend APIs | [Frontend](memap-frontend/README.md) |
 | `memap-admin-frontend` | 4000 | Next.js 16 canary, React 18, Ant Design 6 | Backend APIs | [Admin frontend](memap-admin-frontend/README.md) |
 
@@ -228,6 +228,6 @@ Services do not all implement the same package layout or persistence conventions
 
 ## Documentation submodule updates
 
-This repository's `.github/workflows/notify-studymap.yml` runs after pushes to `main` or manually. With `STUDYMAP_DISPATCH_TOKEN` configured, it sends `docs-main-updated` to `MinhPham204/StudyMap`. Without the secret it warns and skips sending.
+This repository's `.github/workflows/notify-studymap.yml` runs after pushes to `main` or manually. With `STUDYMAP_DISPATCH_TOKEN` configured, it sends `docs-main-updated` to `MinhPham204/studymap-platform`. Without the secret it warns and skips sending.
 
 StudyMap's `update-docs-submodule.yml` and `scripts/update-docs-submodule.sh` resolve Docs `main` and update the `docs` gitlink on **StudyMap's default branch**. They support scheduled checks every 15 minutes and manual runs. Unchanged pointers create no commit. Publish the sender on Docs `main` and the updater/helper on StudyMap's default branch to activate this workflow; branch rules must permit the bot's update.
